@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ZERO HOUR | VR Escape Room</title>
+
+    <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+
+        #desktop-start-button {
+            position: fixed;
+            left: 50%;
+            top: 76%;
+            transform: translate(-50%, -50%);
+            z-index: 10000;
+            width: clamp(190px, 38vw, 340px);
+            height: 54px;
+            border: 1px solid #18BFC7;
+            border-radius: 2px;
+            background: rgba(8, 125, 131, 0.98);
+            color: #FFFFFF;
+            font: 600 16px Arial, sans-serif;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            box-shadow: 0 0 22px rgba(40, 220, 230, 0.18);
+        }
+
+        #desktop-start-button:hover {
+            background: #10A5AA;
+        }
+
+        #desktop-start-button:focus-visible {
+            outline: 3px solid #FFFFFF;
+            outline-offset: 3px;
+        }
+
+        #desktop-start-button[hidden] {
+            display: none !important;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <a-scene background="color: #050810">
+
+        <!-- =========================
+         LIGHTING
+    ========================== -->
+
+        <a-light type="ambient" color="#7890AD" intensity="0.35">
+        </a-light>
+
+        <a-light type="point" position="0 4 -3" color="#4789FF" intensity="1.5" distance="16">
+        </a-light>
+
+
+        <!-- LEFT EMERGENCY LIGHT -->
+
+        <a-light type="point" position="-6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity;
+                    from: 0.2;
+                    to: 1.5;
+                    dur: 650;
+                    dir: alternate;
+                    loop: true;
+                    easing: easeInOutSine">
+        </a-light>
+
+
+        <!-- RIGHT EMERGENCY LIGHT -->
+
+        <a-light type="point" position="6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity;
+                    from: 0.2;
+                    to: 1.5;
+                    dur: 650;
+                    delay: 300;
+                    dir: alternate;
+                    loop: true;
+                    easing: easeInOutSine">
+        </a-light>
+
+
+
+        <!-- =========================
+         ROOM STRUCTURE
+    ========================== -->
+
+        <!-- Floor -->
+        <a-plane position="0 0 0" rotation="-90 0 0" width="18" height="18" color="#101827" material="roughness: 0.85">
+        </a-plane>
+
+        <!-- Ceiling -->
+        <a-plane position="0 6 0" rotation="90 0 0" width="18" height="18" color="#080E19">
+        </a-plane>
+
+
+        <!-- BACK WALL - WITH EXIT OPENING -->
+
+        <!-- Left section -->
+        <a-box position="-5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438">
+        </a-box>
+
+        <!-- Right section -->
+        <a-box position="5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438">
+        </a-box>
+
+        <!-- Upper section -->
+        <a-box position="0 5.3 -9" width="4.2" height="1.4" depth="0.3" color="#182438">
+        </a-box>
+
+
+        <!-- Left Wall -->
+        <a-box position="-9 3 0" width="0.3" height="6" depth="18" color="#182438">
+        </a-box>
+
+        <!-- Right Wall -->
+        <a-box position="9 3 0" width="0.3" height="6" depth="18" color="#182438">
+        </a-box>
+
+
+        <!-- =========================
+         EMERGENCY LIGHTING
+    ========================== -->
+
+        <a-box position="-8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C"
+            material="emissive: #FF001E">
+        </a-box>
+
+        <a-box position="8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C" material="emissive: #FF001E">
+        </a-box>
+
+        <a-box position="0 5.85 -5" width="8" height="0.08" depth="0.12" color="#FF193C" material="emissive: #FF001E">
+        </a-box>
+
+        <!-- Floor light strips -->
+
+        <a-box position="-4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF">
+        </a-box>
+
+        <a-box position="4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF">
+        </a-box>
+
+
+        <!-- =========================
+         EXIT DOOR
+    ========================== -->
+
+        <!-- Door frame -->
+
+        <a-box position="-2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A">
+        </a-box>
+
+        <a-box position="2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A">
+        </a-box>
+
+        <a-box position="0 4.6 -8.75" width="4.2" height="0.25" depth="0.3" color="#45536A">
+        </a-box>
+
+        <!-- Locked door -->
+
+        <a-box id="exit-door" position="0 2.3 -8.7" width="3.7" height="4.3" depth="0.18" color="#202D40">
+        </a-box>
+
+        <!-- Door centre light -->
+
+        <a-box id="door-light" position="0 2.5 -8.58" width="0.08" height="3" depth="0.03" color="#FF263F"
+            material="emissive: #FF001E" animation="property: material.emissiveIntensity;
+           from: 0.3;
+           to: 1.5;
+           dur: 700;
+           dir: alternate;
+           loop: true">
+        </a-box>
+
+        <a-text id="exit-label" value="EXIT - LOCKED" position="0 4.05 -8.55" align="center" color="#FF4055" width="5">
+        </a-text>
+
+        <a-text id="exit-status" value="SECURITY LOCKDOWN ACTIVE" position="0 3.55 -8.55" align="center" color="#FF6575"
+            width="3.5">
+        </a-text>
+        <!-- EXIT CORRIDOR FLOOR -->
+
+        <a-plane position="0 0.01 -12.4" rotation="-90 0 0" width="4.5" height="7" color="#172438">
+        </a-plane>
+
+
+
+
+        <!-- =========================
+     COMPACT SECURITY KEYPAD
+========================== -->
+
+        <a-entity id="keypad-group" position="2.8 2 -8.35" scale="0.72 0.72 0.72">
+
+            <!-- Main housing -->
+            <a-box position="0 0 0" width="1.4" height="2.25" depth="0.25" color="#17253A">
+            </a-box>
+
+            <!-- Heading -->
+            <a-text value="SECURITY ACCESS" position="0 0.98 0.17" align="center" color="#42DFFF" width="2">
+            </a-text>
+
+            <!-- Display background -->
+            <a-plane position="0 0.62 0.16" width="1.1" height="0.3" color="#06101B">
+            </a-plane>
+
+            <!-- Display text -->
+            <a-text id="keypad-display" value="----" position="0 0.62 0.20" align="center" color="#55F5A1" width="1.3"
+                scale="1.2 1.2 1.2">
+            </a-text>
+
+
+            <!-- ROW 1 -->
+
+            <a-plane class="interactive" data-key="1" position="-0.46 0.17 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="1" position="-0.46 0.17 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="2" position="0 0.17 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="2" position="0 0.17 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="3" position="0.46 0.17 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="3" position="0.46 0.17 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <!-- ROW 2 -->
+
+            <a-plane class="interactive" data-key="4" position="-0.46 -0.21 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="4" position="-0.46 -0.21 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="5" position="0 -0.21 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="5" position="0 -0.21 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="6" position="0.46 -0.21 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="6" position="0.46 -0.21 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <!-- ROW 3 -->
+
+            <a-plane class="interactive" data-key="7" position="-0.46 -0.59 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="7" position="-0.46 -0.59 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="8" position="0 -0.59 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="8" position="0 -0.59 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="9" position="0.46 -0.59 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="9" position="0.46 -0.59 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <!-- ROW 4 -->
+
+            <a-plane class="interactive" data-key="CLEAR" position="-0.46 -0.97 0.16" width="0.4" height="0.34"
+                color="#8E303A"></a-plane>
+
+            <a-text value="C" position="-0.46 -0.97 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.2 1.2 1.2"></a-text>
+
+
+            <a-plane class="interactive" data-key="0" position="0 -0.97 0.16" width="0.4" height="0.34"
+                color="#263F5E"></a-plane>
+
+            <a-text value="0" position="0 -0.97 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.4 1.4 1.4"></a-text>
+
+
+            <a-plane class="interactive" data-key="ENTER" position="0.46 -0.97 0.16" width="0.4" height="0.34"
+                color="#176B50"></a-plane>
+
+            <a-text value="OK" position="0.46 -0.97 0.20" align="center" color="#FFFFFF" width="1"
+                scale="1.2 1.2 1.2"></a-text>
+
+        </a-entity>
+
+        <!-- =========================
+         LEFT WORKSTATION
+    ========================== -->
+
+        <!-- Desk -->
+
+        <a-box position="-5.3 1 -3.5" width="3" height="0.2" depth="1.6" color="#27364D">
+        </a-box>
+
+        <!-- Desk legs -->
+
+        <a-box position="-6.5 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+
+        <a-box position="-4.1 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+
+        <a-box position="-6.5 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+
+        <a-box position="-4.1 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+
+        <!-- Monitor -->
+
+        <a-box position="-5.3 2 -4" width="2" height="1.4" depth="0.15" color="#263A53">
+        </a-box>
+
+        <a-plane id="terminal-screen" class="interactive" data-clue="terminal" position="-5.3 2 -3.915" width="1.8"
+            height="1.2" color="#061522">
+        </a-plane>
+
+        <a-text value="SYSTEM OFFLINE" position="-5.3 2.2 -3.9" align="center" color="#FF4055" width="2.5">
+        </a-text>
+
+        <a-text value="ACCESS RESTRICTED" position="-5.3 1.85 -3.9" align="center" color="#43DFFF" width="2">
+        </a-text>
+
+        <a-text value="RESEARCH TERMINAL" position="-5.3 3.1 -3.9" align="center" color="#8CAFD8" width="3">
+        </a-text>
+
+
+        <!-- =========================
+         RESEARCH EQUIPMENT
+    ========================== -->
+
+        <!-- Storage container -->
+
+        <a-box position="-5 1.35 -2.8" width="0.9" height="0.5" depth="0.7" color="#3B506A">
+        </a-box>
+
+        <!-- Glowing power core -->
+
+        <a-sphere id="power-core" class="interactive" data-clue="core" position="-5 1.9 -2.8" radius="0.3"
+            color="#29DFFF" material="emissive: #087FA0">
+        </a-sphere>
+
+        <a-torus position="-5 1.9 -2.8" radius="0.43" radius-tubular="0.025" color="#43DFFF"
+            material="emissive: #087FA0"
+            animation="property: rotation; to: 360 0 360; dur: 9000; loop: true; easing: linear">
+        </a-torus>
+
+
+        <!-- =========================
+         RIGHT WALL - RESEARCH LOG
+    ========================== -->
+
+        <a-box position="6.5 2.6 -5.5" width="3.5" height="2.5" depth="0.15" color="#24334A">
+        </a-box>
+
+        <a-plane id="research-log" class="interactive" data-clue="log" position="6.5 2.6 -5.405" width="3.2"
+            height="2.2" color="#081624">
+        </a-plane>
+
+        <a-text value="RESEARCH LOG  //  07" position="6.5 3.4 -5.39" align="center" color="#47DFFF" width="3.8">
+        </a-text>
+
+        <a-text
+            value="WARNING: FACILITY LOCKDOWN\n\nSecurity protocol activated.\nAccess code required.\n\nFind the missing access data."
+            position="5.2 2.65 -5.38" color="#B9D2EA" width="3.1" wrap-count="38">
+        </a-text>
+
+
+        <!-- =========================
+         ROOM SIGNAGE
+    ========================== -->
+
+        <a-text value="ZERO HOUR" position="0 5.35 -5" align="center" color="#43DFFF" width="6">
+        </a-text>
+
+        <a-text value="RESEARCH FACILITY  //  SECTOR 09" position="0 5.05 -5" align="center" color="#91A8C7" width="4">
+        </a-text>
+
+
+                <!-- ZERO HOUR - INTRODUCTION SCREEN -->
+
+                <a-entity id="intro-panel" visible="true" position="0 1.6 3.3">
+
+                    <!-- Opaque background -->
+                    <a-plane position="0 0 0" width="2.8" height="1.95"
+                        material="shader: flat; color: #071426; opacity: 1">
+                    </a-plane>
+
+                    <!-- Red top accent -->
+                    <a-plane position="0 0.91 0.02" width="2.8" height="0.035" color="#FF304F" material="shader: flat">
+                    </a-plane>
+
+                    <!-- Main title -->
+                    <a-text value="ZERO HOUR" position="0 0.59 0.04" align="center" color="#42DFFF" width="3"
+                        scale="0.65 0.65 0.65">
+                    </a-text>
+
+                    <!-- Subtitle -->
+                    <a-text value="RESEARCH FACILITY // SECTOR 09" position="0 0.32 0.04" align="center" color="#91A8C7"
+                        width="2.8" scale="0.55 0.55 0.55">
+                    </a-text>
+
+                    <!-- Divider -->
+                    <a-plane position="0 0.15 0.04" width="2.1" height="0.008" color="#29445D">
+                    </a-plane>
+
+                    <!-- Mission heading -->
+                    <a-text value="MISSION BRIEFING" position="0 0.00 0.05" align="center" color="#FF4055" width="2.5"
+                        scale="0.6 0.6 0.6">
+                    </a-text>
+
+                    <!-- Description -->
+                    <a-text
+                        value="The research facility is under lockdown.\n\nFind the security clues, recover the access code,\nand escape before time runs out."
+                        position="-1.12 -0.25 0.05" align="left" anchor="left" color="#DCE8F5" width="2.25"
+                        wrap-count="38" scale="0.55 0.55 0.55">
+                    </a-text>
+
+
+                </a-entity>
+
+
+        <!-- =========================
+         PLAYER CAMERA
+    ========================== -->
+
+        <a-entity position="0 0 6.5">
+
+            <a-camera id="player-camera" position="0 1.6 0" wasd-controls look-controls>
+
+                <!-- Central aiming cursor -->
+                <a-cursor color="#FFFFFF" cursor="rayOrigin: mouse; fuse: false"
+                    raycaster="objects: .interactive; far: 20">
+                </a-cursor>
+
+
+
+                <!-- CLUE INFORMATION PANEL -->
+
+                <a-entity id="clue-panel" visible="false" position="0 0 -2.5">
+
+                    <!-- Panel background -->
+                    <a-plane width="2.7" height="1.7" color="#071426" material="opacity: 0.97; shader: flat">
+                    </a-plane>
+
+                    <!-- Heading -->
+                    <a-text id="clue-heading" value="CLUE DISCOVERED" position="0 0.55 0.02" align="center"
+                        color="#42DDFF" width="3">
+                    </a-text>
+
+                    <!-- Clue description -->
+                    <a-text id="clue-message" value="" position="-1.1 0.1 0.02" color="#FFFFFF" width="2.2"
+                        wrap-count="32">
+                    </a-text>
+
+                    <!-- Close button -->
+                    <a-plane id="close-clue" class="interactive" position="0 -0.58 0.03" width="0.8" height="0.3"
+                        color="#164A70">
+                    </a-plane>
+
+                    <a-text value="CLOSE" position="0 -0.58 0.05" align="center" color="#FFFFFF" width="1.2">
+                    </a-text>
+
+                </a-entity>
+
+                <!-- TOP LEFT - CLUE COUNTER -->
+
+                <a-text id="clue-counter" value="CLUES: 0/3" position="-1.65 0.78 -2.5" align="left" color="#42DDFF"
+                    width="2" scale="0.85 0.85 0.85">
+                </a-text>
+
+
+
+                <!-- TOP LEFT - COUNTDOWN -->
+
+                <a-text id="timer-display" value="TIME: 05:00" position="-1.65 1.05 -2.5" align="left" color="#55F5A1"
+                    width="2" scale="0.85 0.85 0.85">
+                </a-text>
+
+
+                <!-- MISSION COMPLETION PANEL -->
+
+                <a-entity id="mission-panel" visible="false" position="0 0 -2.5">
+
+                    <a-plane width="3.5" height="1.8" color="#071426" material="opacity: 0.98; shader: flat">
+                    </a-plane>
+
+                    <a-text id="mission-title" value="MISSION COMPLETE" position="0 0.45 0.02" align="center"
+                        color="#55F5A1" width="3.5">
+                    </a-text>
+
+                    <a-text id="mission-message" value="You escaped the research facility!" position="0 0.05 0.02"
+                        align="center" color="#FFFFFF" width="3.1">
+                    </a-text>
+
+                    <a-text value="ZERO HOUR - SECTOR 09" position="0 -0.48 0.02" align="center" color="#42DFFF"
+                        width="2.5">
+                    </a-text>
+
+                    <a-text value="Refresh the browser to play again" position="0 -0.7 0.02" align="center"
+                        color="#AABBD0" width="2.2">
+                    </a-text>
+
+                </a-entity>
+
+
+            </a-camera>
+
+        </a-entity>
+
+
+    </a-scene>
+
+    <button id="desktop-start-button" type="button">START MISSION</button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // References to the information panel
+            const cluePanel = document.querySelector('#clue-panel');
+            const clueHeading = document.querySelector('#clue-heading');
+            const clueMessage = document.querySelector('#clue-message');
+            const clueCounter = document.querySelector('#clue-counter');
+            const closeButton = document.querySelector('#close-clue');
+
+            // Store discovered clues
+            const foundClues = new Set();
+
+            // All available clues
+            const clues = {
+
+                log: {
+                    title: 'RESEARCH LOG',
+                    message:
+                        'The access code has four digits.\n\n' +
+                        'The first two digits represent the facility sector.\n\n' +
+                        'The final two digits represent the research log number.'
+                },
+
+                terminal: {
+                    title: 'TERMINAL DATA',
+                    message:
+                        'SECURITY RECORD FOUND\n\n' +
+                        'The facility sector number is 09.\n\n' +
+                        'Use this as the first pair of digits.'
+                },
+
+                core: {
+                    title: 'POWER CORE DATA',
+                    message:
+                        'RESEARCH DATABASE RECOVERED\n\n' +
+                        'The research log number is 07.\n\n' +
+                        'Use this as the final pair of digits.'
+                }
+
+            };
+
+            // Handle interactions with objects
+            document.querySelectorAll('[data-clue]').forEach(function (object) {
+
+                object.addEventListener('click', function () {
+
+                    const clueType = object.getAttribute('data-clue');
+                    const clue = clues[clueType];
+
+                    if (!clue) return;
+
+                    // Display the clue
+                    clueHeading.setAttribute('value', clue.title);
+                    clueMessage.setAttribute('value', clue.message);
+
+                    cluePanel.setAttribute('visible', true);
+
+                    // Record discovered clue
+                    foundClues.add(clueType);
+
+                    // Update counter
+                    clueCounter.setAttribute(
+                        'value',
+                        `CLUES DISCOVERED: ${foundClues.size}/3`
+                    );
+
+                    console.log('Clue discovered:', clueType);
+
+                });
+
+            });
+
+            // Close the information panel
+            closeButton.addEventListener('click', function () {
+                cluePanel.setAttribute('visible', false);
+            });
+
+        });
+    </script>
+
+
+
+    <script>
+
+        // ===============================
+        // ZERO HOUR - SECURITY SYSTEM
+        // ===============================
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const display = document.querySelector('#keypad-display');
+
+            const buttons = document.querySelectorAll('[data-key]');
+
+            const door = document.querySelector('#exit-door');
+
+            const exitLabel = document.querySelector('#exit-label');
+
+            const exitStatus = document.querySelector('#exit-status');
+
+            // Correct security code
+            const correctCode = '0907';
+
+            // Player input
+            let enteredCode = '';
+
+            // Game state
+            let unlocked = false;
+
+            window.zeroHourUnlocked = false;
+
+
+            // Update the digital display
+            function updateDisplay() {
+
+                display.setAttribute(
+                    'value',
+                    enteredCode.padEnd(4, '_')
+                );
+
+            }
+
+
+            // Handle keypad button clicks
+            buttons.forEach(function (button) {
+
+                button.addEventListener('click', function () {
+
+                    if (unlocked) return;
+
+                    const key = button.getAttribute('data-key');
+                    window.playZeroHourSound('key');
+
+                    // CLEAR BUTTON
+                    if (key === 'CLEAR') {
+
+                        enteredCode = '';
+
+                        updateDisplay();
+
+                        return;
+
+                    }
+
+
+                    // ENTER BUTTON
+                    if (key === 'ENTER') {
+
+                        if (enteredCode === correctCode) {
+
+                            // Correct code!
+                            unlocked = true;
+
+                            window.zeroHourUnlocked = true;
+
+                            window.playZeroHourSound('success');
+
+                            display.setAttribute(
+                                'value',
+                                'ACCESS OK'
+                            );
+
+                            display.setAttribute(
+                                'color',
+                                '#55F5A1'
+                            );
+
+                            exitLabel.setAttribute(
+                                'value',
+                                'EXIT - UNLOCKED'
+                            );
+
+                            exitLabel.setAttribute(
+                                'color',
+                                '#55F5A1'
+                            );
+
+                            exitStatus.setAttribute(
+                                'value',
+                                'ACCESS GRANTED'
+                            );
+
+                            exitStatus.setAttribute(
+                                'color',
+                                '#55F5A1'
+                            );
+
+                            console.log('Security system unlocked!');
+
+
+                            // Animate the door
+                            door.setAttribute('animation__open', {
+
+                                property: 'position',
+
+                                to: '4 2.3 -8.7',
+
+                                dur: 2200,
+
+                                easing: 'easeInOutQuad'
+
+                            });
+
+                            // Move the door light together with the door
+
+                            const doorLight = document.querySelector('#door-light');
+
+                            doorLight.setAttribute('animation__open', {
+
+                                property: 'position',
+
+                                to: '4 2.5 -8.58',
+
+                                dur: 2200,
+
+                                easing: 'easeInOutQuad'
+
+                            });
+
+                            // Change the light from red to green
+
+                            doorLight.setAttribute('color', '#55F5A1');
+
+                            doorLight.setAttribute(
+                                'material',
+                                'emissive: #55F5A1'
+                            );
+
+
+                        } else {
+
+                            // Incorrect code
+                            display.setAttribute(
+                                'value',
+                                'ERROR'
+                            );
+
+                            display.setAttribute(
+                                'color',
+                                '#FF304F'
+                            );
+
+                            console.log('Incorrect security code');
+                            window.playZeroHourSound('error');
+                            // Reset after a short delay
+                            setTimeout(function () {
+
+                                enteredCode = '';
+
+                                display.setAttribute(
+                                    'color',
+                                    '#55F5A1'
+                                );
+
+                                updateDisplay();
+
+                            }, 1200);
+
+                        }
+
+                        return;
+
+                    }
+
+
+                    // NUMBER BUTTONS
+                    if (/^\d$/.test(key) && enteredCode.length < 4) {
+
+                        enteredCode += key;
+
+                        updateDisplay();
+
+                    }
+
+                });
+
+            });
+
+            console.log('ZERO HOUR security system initialized.');
+
+        });
+
+    </script>
+
+
+    <script>
+
+        // =====================================
+        // ZERO HOUR - GAME MANAGEMENT SYSTEM
+        // =====================================
+
+        // Sound effects using Web Audio API
+
+
+        let zeroHourAudio = null;
+
+        window.playZeroHourSound = function (type) {
+
+            const AudioContextClass =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioContextClass) return;
+
+            // Reuse the same audio context
+            if (!zeroHourAudio) {
+                zeroHourAudio = new AudioContextClass();
+            }
+
+            const audio = zeroHourAudio;
+
+            // Different sounds for different events
+            let frequencies;
+            let duration;
+            let volume;
+            let oscillatorType;
+
+            switch (type) {
+
+                case 'key':
+                    frequencies = [750];
+                    duration = 0.07;
+                    volume = 0.045;
+                    oscillatorType = 'sine';
+                    break;
+
+                case 'success':
+                    frequencies = [440, 554, 659, 880];
+                    duration = 0.2;
+                    volume = 0.08;
+                    oscillatorType = 'sine';
+                    break;
+
+                case 'error':
+                    frequencies = [180, 130];
+                    duration = 0.2;
+                    volume = 0.06;
+                    oscillatorType = 'sawtooth';
+                    break;
+
+                default:
+                    return;
+            }
+
+            function playTones() {
+
+                const startTime = audio.currentTime;
+
+                frequencies.forEach(function (frequency, index) {
+
+                    const oscillator = audio.createOscillator();
+                    const gain = audio.createGain();
+
+                    const start = startTime + index * 0.12;
+
+                    oscillator.type = oscillatorType;
+                    oscillator.frequency.value = frequency;
+
+                    gain.gain.setValueAtTime(0.0001, start);
+
+                    gain.gain.exponentialRampToValueAtTime(
+                        volume,
+                        start + 0.015
+                    );
+
+                    gain.gain.exponentialRampToValueAtTime(
+                        0.0001,
+                        start + duration
+                    );
+
+                    oscillator.connect(gain);
+                    gain.connect(audio.destination);
+
+                    oscillator.start(start);
+                    oscillator.stop(start + duration + 0.02);
+
+                });
+
+            }
+
+            // Browsers may suspend audio until user interaction
+            if (audio.state === 'suspended') {
+
+                audio.resume().then(playTones).catch(function (error) {
+                    console.warn('Audio could not start:', error);
+                });
+
+            } else {
+
+                playTones();
+
+            }
+
+        };
+
+
+
+        // Wait until the page loads
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const timerDisplay =
+                document.querySelector('#timer-display');
+
+            const missionPanel =
+                document.querySelector('#mission-panel');
+
+            const missionTitle =
+                document.querySelector('#mission-title');
+
+            const missionMessage =
+                document.querySelector('#mission-message');
+
+            const camera =
+                document.querySelector('#player-camera');
+
+            const playerRig = camera.parentElement;
+
+
+            // Five-minute countdown
+
+            let remainingSeconds = 300;
+
+            let gameEnded = false;
+
+            let gameStarted = false;
+
+
+            // Update countdown display
+
+            function updateTimer() {
+
+                const minutes =
+                    Math.floor(remainingSeconds / 60);
+
+                const seconds =
+                    remainingSeconds % 60;
+
+                const formatted =
+                    String(minutes).padStart(2, '0') +
+                    ':' +
+                    String(seconds).padStart(2, '0');
+
+                timerDisplay.setAttribute(
+                    'value',
+                    'TIME: ' + formatted
+                );
+
+                // Change colour when time is running out
+
+                if (remainingSeconds <= 60) {
+
+                    timerDisplay.setAttribute(
+                        'color',
+                        '#FF304F'
+                    );
+
+                }
+
+            }
+
+
+            // Display ending screen
+
+            function finishGame(title, message, success) {
+
+                if (gameEnded) return;
+
+                gameEnded = true;
+
+                missionTitle.setAttribute('value', title);
+
+                missionMessage.setAttribute('value', message);
+
+                missionTitle.setAttribute(
+                    'color',
+                    success ? '#55F5A1' : '#FF4055'
+                );
+
+                missionPanel.setAttribute('visible', true);
+
+                console.log('Game ended:', title);
+
+                window.stopZeroHourAmbience();
+
+            }
+
+
+            // Start countdown
+
+            updateTimer();
+
+
+            // ==================================
+            // INTRODUCTION SCREEN INTERACTION
+            // ==================================
+
+            const introPanel = document.querySelector('#intro-panel');
+            const desktopStartButton = document.querySelector('#desktop-start-button');
+            const clueCounter = document.querySelector('#clue-counter');
+
+            // Keep the game HUD hidden until the mission starts.
+            timerDisplay.setAttribute('visible', false);
+            clueCounter.setAttribute('visible', false);
+
+            function startMission() {
+                if (gameStarted || gameEnded) return;
+
+                gameStarted = true;
+                introPanel.setAttribute('visible', false);
+                timerDisplay.setAttribute('visible', true);
+                clueCounter.setAttribute('visible', true);
+
+                // Hide the ordinary HTML fallback button.
+                if (desktopStartButton) desktopStartButton.hidden = true;
+
+                if (window.startZeroHourAmbience) {
+                    window.startZeroHourAmbience();
+                }
+
+                console.log('ZERO HOUR mission started!');
+            }
+
+            // Reliable desktop mouse click.
+            if (desktopStartButton) {
+                desktopStartButton.addEventListener('click', startMission);
+            }
+
+
+            const timerInterval = setInterval(function () {
+
+                if (gameEnded) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+
+                // Do not count down until the player starts the mission.
+                if (!gameStarted) return;
+
+                remainingSeconds--;
+                updateTimer();
+
+                if (remainingSeconds <= 0) {
+
+                    clearInterval(timerInterval);
+
+                    finishGame(
+                        'TIME EXPIRED',
+                        'The facility lockdown has expired.',
+                        false
+                    );
+
+                }
+
+            }, 1000);
+
+
+            // =================================
+            // ESCAPE DETECTION
+            // =================================
+
+            setInterval(function () {
+
+                if (gameEnded) return;
+
+                // Player must unlock the door first
+
+                if (!window.zeroHourUnlocked) return;
+
+                // Read player position
+                // Camera moves inside its parent entity.
+
+                const cameraPosition =
+                    camera.getAttribute('position');
+
+                const rigPosition =
+                    playerRig.getAttribute('position');
+
+                // Calculate world coordinates
+
+                const worldX =
+                    cameraPosition.x + rigPosition.x;
+
+                const worldZ =
+                    cameraPosition.z + rigPosition.z;
+
+                // Check if player has crossed the exit
+
+                if (
+                    worldZ < -11.5 &&
+                    Math.abs(worldX) < 1.6
+                ) {
+
+                    finishGame(
+                        'MISSION COMPLETE',
+                        'You escaped the research facility!',
+                        true
+                    );
+
+                    clearInterval(timerInterval);
+
+                    window.playZeroHourSound('success');
+
+                }
+
+            }, 200);
+
+        });
+
+    </script>
+
+
+    <script>
+
+        // ====================================
+        // ZERO HOUR - AMBIENT AUDIO SYSTEM
+        // ====================================
+
+        let ambientContext = null;
+        let ambientOscillator = null;
+        let ambientGain = null;
+        let alarmInterval = null;
+
+
+        // Start background atmosphere
+
+        window.startZeroHourAmbience = async function () {
+
+            const AudioContextClass =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioContextClass) return;
+
+            if (ambientContext) return;
+
+            ambientContext = new AudioContextClass();
+
+            await ambientContext.resume();
+
+            // Low-frequency background hum
+
+            ambientOscillator =
+                ambientContext.createOscillator();
+
+            ambientGain =
+                ambientContext.createGain();
+
+            ambientOscillator.type = 'sine';
+
+            ambientOscillator.frequency.value = 55;
+
+            ambientGain.gain.value = 0.012;
+
+            ambientOscillator.connect(ambientGain);
+
+            ambientGain.connect(ambientContext.destination);
+
+            ambientOscillator.start();
+
+
+            // Start occasional warning signals
+
+            playAmbientWarning();
+
+            alarmInterval = setInterval(
+                playAmbientWarning,
+                7000
+            );
+
+        };
+
+
+        // Occasional electronic warning
+
+        function playAmbientWarning() {
+
+            if (!ambientContext) return;
+
+            const frequencies = [740, 620];
+
+            frequencies.forEach(function (frequency, index) {
+
+                const oscillator =
+                    ambientContext.createOscillator();
+
+                const gain =
+                    ambientContext.createGain();
+
+                const start =
+                    ambientContext.currentTime + index * 0.25;
+
+                oscillator.type = 'sine';
+
+                oscillator.frequency.value = frequency;
+
+                gain.gain.setValueAtTime(0.0001, start);
+
+                gain.gain.linearRampToValueAtTime(
+                    0.035,
+                    start + 0.04
+                );
+
+                gain.gain.exponentialRampToValueAtTime(
+                    0.0001,
+                    start + 0.2
+                );
+
+                oscillator.connect(gain);
+
+                gain.connect(ambientContext.destination);
+
+                oscillator.start(start);
+
+                oscillator.stop(start + 0.22);
+
+            });
+
+        }
+
+
+        // Stop atmosphere
+
+        window.stopZeroHourAmbience = function () {
+
+            if (alarmInterval) {
+                clearInterval(alarmInterval);
+                alarmInterval = null;
+            }
+
+            if (!ambientContext) return;
+
+            const context = ambientContext;
+
+            if (ambientGain) {
+                ambientGain.gain.setTargetAtTime(
+                    0.0001,
+                    context.currentTime,
+                    0.15
+                );
+            }
+
+            ambientOscillator = null;
+            ambientGain = null;
+            ambientContext = null;
+
+            setTimeout(function () {
+
+                if (context.state !== 'closed') {
+                    context.close();
+                }
+
+            }, 1000);
+
+        };
+
+    </script>
+
+
+
+</body>
+
+</html>
