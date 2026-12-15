@@ -1,110 +1,52 @@
-# ZERO HOUR — VR Escape Room
+# ZERO HOUR — D-pad + VR button layout + controller restart
 
-A small browser-based escape-room experience built with **A-Frame** and plain HTML, CSS, and JavaScript for an Emerging Technologies module project.
+This version is based on the teammate revision and keeps the D-pad calibration support.
 
-The player is locked inside a futuristic research facility. Find the clues, recover the four-digit security code, unlock the exit, and escape before the countdown reaches zero.
+## Run locally
 
-## Features
-
-- A 3D research-facility environment built with A-Frame.
-- A mission briefing and start screen.
-- A five-minute countdown that starts when the mission begins.
-- Three interactive clue locations: the research log, terminal, and power core.
-- A clickable security keypad with button sounds and success/error feedback.
-- A sliding exit door with a status-light change when unlocked.
-- Ambient electronic audio and animated emergency lighting.
-- A mission-complete screen after the player passes through the exit.
-
-## Requirements
-
-- A desktop or laptop with a modern browser (Chrome or Edge recommended).
-- Python 3 installed (used only to serve the project locally).
-- An internet connection to load the A-Frame library from its CDN.
-
-There is no Node.js installation, package manager, build step, database, or backend required.
-
-## Run locally on Windows
-
-1. Download the repository using **Code → Download ZIP**, then extract it, or clone it with Git.
-2. Open the project folder in File Explorer.
-3. Open PowerShell or the VS Code terminal in that folder.
-4. Start a local web server:
+1. Open a terminal in this project folder.
+2. Start a local web server:
 
    ```powershell
    py -m http.server 8000
    ```
 
-   If `py` is not recognised, try:
+3. Open <http://localhost:8000> in Chrome or Edge.
 
-   ```powershell
-   python -m http.server 8000
-   ```
+## Controller controls
 
-5. Open this address in Chrome or Edge:
+- Left stick: move.
+- Right stick: look around.
+- A: interact / confirm / restart after the mission ends.
+- B: close a clue, exit keypad mode, or cancel a restart prompt.
+- Y: enter or exit keypad mode (default mapping).
+- D-pad: navigate the keypad while keypad mode is active.
+- Start: pause / resume; also restarts after the mission ends.
+- View / Back: open the restart confirmation during gameplay (default button index 8).
+- X: hint (default mapping).
+- Left-stick click / calibrated button: sprint.
 
-   <http://localhost:8000>
+## Restart during gameplay
 
-6. To stop the server, return to the terminal and press `Ctrl + C`.
+1. Press the controller's **View / Back** button.
+2. The mission pauses and a restart confirmation appears.
+3. Press **A** to restart from the beginning.
+4. Press **B** or **Start** to cancel and return to the game (or remain paused if it was already paused).
 
-> Do not open `index.html` directly as a `file://` URL. Use the local server command above so the browser loads the experience through HTTP.
+The keyboard shortcut **R** opens the same confirmation. The on-screen RESTART control also opens it.
 
-## Controls
+After the mission has ended, press **A**, **Start**, or **View / Back** to reload the game.
 
-- **W / A / S / D** — move around the facility.
-- **Mouse movement** — look around.
-- **Mouse click** — interact with highlighted/interactive objects and keypad buttons.
-- **START MISSION** — begin the countdown and ambient audio.
+## D-pad setup
 
-For best results, click inside the browser window before using the movement keys.
+If the D-pad does not work immediately, choose **CONTROLLER SETUP** and complete the wizard. It includes separate UP, DOWN, LEFT and RIGHT steps and saves button-based or axis/hat-switch mappings in browser local storage.
 
-## How to play
+## VR button visibility
 
-1. Read the mission briefing and select **START MISSION**.
-2. Explore the facility and inspect the three clue locations.
-3. Use the clues to work out the four-digit security code.
-4. Approach the keypad, enter the code, and select **OK**.
-5. When the exit unlocks and slides open, move through the doorway to complete the mission.
-
-<details>
-<summary>Spoiler: security code</summary>
-
-The code is **0907**:
-
-- Facility sector: `09` (terminal clue)
-- Research log number: `07` (power-core/database clue)
-
-</details>
-
-## Technology
-
-- [A-Frame 1.8.0](https://aframe.io/) — browser-based 3D / WebXR framework, loaded from the A-Frame CDN.
-- HTML5
-- CSS
-- JavaScript
-- Web Audio API for generated sound effects and ambience
-
-## Hosting it for friends
-
-The repository makes the source code public. To let friends open the experience as a website without running a local server, enable **GitHub Pages**:
-
-1. Open the repository on GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select the `main` branch and the `/ (root)` folder, then save.
-5. After GitHub Pages finishes publishing, share the website URL shown on that page.
-
-GitHub Pages serves the project over HTTPS. Immersive headset/WebXR behaviour depends on the browser and compatible VR hardware; the desktop browser experience is the primary tested workflow for this project.
-
-## Project structure
-
-```text
-zero-hour-vr-escape-room/
-├── index.html    # Complete application (HTML, CSS, JavaScript, A-Frame scene)
-├── README.md     # Setup, controls, gameplay, and publishing instructions
-└── .gitignore    # Common local/editor-generated files to ignore
-```
+The controller status label has been moved above the lower-right VR entry button, with a width limit and ellipsis so a long controller name cannot cover the button.
 
 ## Notes
 
-- The project loads A-Frame from an external CDN, so an internet connection is required when opening the app.
-- This is a learning/demo project, not a production security system. The keypad code is stored in client-side JavaScript and is visible in the source.
+- The A-Frame experience loads from the A-Frame CDN, so an internet connection is required.
+- Actual controller indexes can vary by controller mode and browser. Use Controller Setup if the default mapping does not match your device.
+- The Gamepad API uses the browser-reported gamepad mapping. Physical GP12/Android/VR testing is still recommended.

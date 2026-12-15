@@ -1,1304 +1,851 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>ZERO HOUR | VR Escape Room</title>
-
-    <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            font-family: Arial, sans-serif;
-        }
-
-
-        #desktop-start-button {
-            position: fixed;
-            left: 50%;
-            top: 76%;
-            transform: translate(-50%, -50%);
-            z-index: 10000;
-            width: clamp(190px, 38vw, 340px);
-            height: 54px;
-            border: 1px solid #18BFC7;
-            border-radius: 2px;
-            background: rgba(8, 125, 131, 0.98);
-            color: #FFFFFF;
-            font: 600 16px Arial, sans-serif;
-            letter-spacing: 0.08em;
-            cursor: pointer;
-            box-shadow: 0 0 22px rgba(40, 220, 230, 0.18);
-        }
-
-        #desktop-start-button:hover {
-            background: #10A5AA;
-        }
-
-        #desktop-start-button:focus-visible {
-            outline: 3px solid #FFFFFF;
-            outline-offset: 3px;
-        }
-
-        #desktop-start-button[hidden] {
-            display: none !important;
-        }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZERO HOUR | VR Escape Room</title>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<script>
+// Drives the game loop from A-Frame's own tick, so it also runs inside an XR session.
+AFRAME.registerComponent('zh-loop', {
+  tick: function (t, dt) { if (window.ZH) window.ZH.tick(t, Math.min(dt / 1000, 0.05)); }
+});
+</script>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial,sans-serif}
+.hud{position:fixed;z-index:10001;color:#eafaff;background:rgba(5,16,32,.9);font:13px/1.5 Arial,sans-serif}
+#desktop-start-button{position:fixed;left:50%;top:76%;transform:translate(-50%,-50%);z-index:10000;width:clamp(190px,38vw,340px);height:54px;border:1px solid #18BFC7;border-radius:2px;background:rgba(8,125,131,.98);color:#fff;font:600 16px Arial;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 22px rgba(40,220,230,.18)}
+#desktop-start-button:hover{background:#10A5AA}
+#desktop-start-button[hidden],#cal-open[hidden]{display:none!important}
+#cal-open{position:fixed;left:50%;top:86%;transform:translateX(-50%);z-index:10000}
+button.hb{border:1px solid rgba(66,223,255,.8);border-radius:5px;padding:10px 13px;color:#eafaff;background:rgba(5,16,32,.92);font:600 12px Arial;letter-spacing:.05em;cursor:pointer}
+button.hb:hover{background:#12516b}
+#game-controls{position:fixed;top:18px;right:18px;z-index:10001;display:none;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:min(96vw,560px)}
+#objective-banner{left:18px;bottom:18px;display:none;max-width:min(60vw,400px);padding:12px 15px;border-left:3px solid #42dfff}
+#checklist{left:18px;top:18px;display:none;padding:10px 14px;border-left:3px solid #55F5A1;min-width:170px;font-size:12px}
+#checklist .d{color:#55F5A1}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:10004;display:none;width:min(88vw,500px);padding:14px 17px;color:#fff;text-align:center;background:rgba(7,20,38,.96);border:1px solid #42dfff;border-radius:5px;font:14px/1.5 Arial}
+#prompt{left:50%;top:56%;transform:translateX(-50%);display:none;padding:6px 14px;border:1px solid #42dfff;border-radius:20px;font:700 12px Arial;letter-spacing:.08em;pointer-events:none}
+#pad-hud{right:18px;bottom:78px;padding:7px 12px;border-radius:4px;font-size:12px;max-width:min(250px,calc(100vw - 36px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#pad-hud.on{border-left:3px solid #55F5A1}#pad-hud.off{border-left:3px solid #FF4055}
+#pause-overlay,#cal-box{position:fixed;inset:0;z-index:10005;display:none;align-items:center;justify-content:center;color:#fff;background:rgba(2,7,16,.86);font:700 28px Arial;letter-spacing:.1em;text-align:center;line-height:1.6}
+#pause-overlay small,#cal-box small{display:block;font:400 13px/1.8 Arial;letter-spacing:.03em;color:#b9d2ea}
+#restart-confirm{position:fixed;inset:0;z-index:10006;display:none;align-items:center;justify-content:center;background:rgba(2,7,16,.88);color:#fff;text-align:center;font:700 22px Arial}
+#restart-confirm .restart-card{width:min(88vw,420px);padding:26px;background:#071426;border:1px solid #42dfff;border-radius:6px;box-shadow:0 0 30px rgba(66,223,255,.15)}
+#restart-confirm small{display:block;margin:12px 0 18px;color:#b9d2ea;font:400 13px/1.7 Arial;letter-spacing:.02em}
+#restart-confirm .restart-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#debug{left:18px;top:230px;display:none;padding:8px 12px;font:11px/1.4 monospace;white-space:pre;max-width:60vw}
+@media(max-width:600px){#game-controls{top:10px;right:10px;gap:5px}button.hb{padding:8px 9px;font-size:10px}#objective-banner{left:10px;bottom:10px;font-size:11px}#checklist{display:none!important}#pad-hud{right:10px;bottom:72px;max-width:calc(100vw - 20px)}}
+</style>
 </head>
-
 <body>
+<a-scene background="color: #050810" zh-loop>
 
-    <a-scene background="color: #050810">
+<!-- LIGHTING -->
+<a-light type="ambient" color="#7890AD" intensity="0.35"></a-light>
+<a-light type="point" position="0 4 -3" color="#4789FF" intensity="1.5" distance="16"></a-light>
+<a-light type="point" position="-6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity; from: 0.2; to: 1.5; dur: 650; dir: alternate; loop: true; easing: easeInOutSine"></a-light>
+<a-light type="point" position="6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity; from: 0.2; to: 1.5; dur: 650; delay: 300; dir: alternate; loop: true; easing: easeInOutSine"></a-light>
 
-        <!-- =========================
-         LIGHTING
-    ========================== -->
+<!-- ROOM -->
+<a-plane position="0 0 0" rotation="-90 0 0" width="18" height="18" color="#101827" material="roughness: 0.85"></a-plane>
+<a-plane position="0 6 0" rotation="90 0 0" width="18" height="18" color="#080E19"></a-plane>
+<a-box position="-5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438"></a-box>
+<a-box position="5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438"></a-box>
+<a-box position="0 5.3 -9" width="4.2" height="1.4" depth="0.3" color="#182438"></a-box>
+<a-box position="-9 3 0" width="0.3" height="6" depth="18" color="#182438"></a-box>
+<a-box position="9 3 0" width="0.3" height="6" depth="18" color="#182438"></a-box>
+<a-box position="0 3 9" width="18" height="6" depth="0.3" color="#182438"></a-box>
 
-        <a-light type="ambient" color="#7890AD" intensity="0.35">
-        </a-light>
+<!-- EMERGENCY / FLOOR STRIPS -->
+<a-box position="-8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C" material="emissive: #FF001E"></a-box>
+<a-box position="8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C" material="emissive: #FF001E"></a-box>
+<a-box position="0 5.85 -5" width="8" height="0.08" depth="0.12" color="#FF193C" material="emissive: #FF001E"></a-box>
+<a-box position="-4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF"></a-box>
+<a-box position="4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF"></a-box>
 
-        <a-light type="point" position="0 4 -3" color="#4789FF" intensity="1.5" distance="16">
-        </a-light>
+<!-- EXIT DOOR -->
+<a-box position="-2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A"></a-box>
+<a-box position="2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A"></a-box>
+<a-box position="0 4.6 -8.75" width="4.2" height="0.25" depth="0.3" color="#45536A"></a-box>
+<a-box id="exit-door" position="0 2.3 -8.7" width="3.7" height="4.3" depth="0.18" color="#202D40"></a-box>
+<a-box id="door-light" position="0 2.5 -8.58" width="0.08" height="3" depth="0.03" color="#FF263F" material="emissive: #FF001E" animation="property: material.emissiveIntensity; from: 0.3; to: 1.5; dur: 700; dir: alternate; loop: true"></a-box>
+<a-text id="exit-label" value="EXIT - LOCKED" position="0 4.05 -8.55" align="center" color="#FF4055" width="5"></a-text>
+<a-text id="exit-status" value="SECURITY LOCKDOWN ACTIVE" position="0 3.55 -8.55" align="center" color="#FF6575" width="3.5"></a-text>
+<a-plane position="0 0.01 -12.4" rotation="-90 0 0" width="4.5" height="7" color="#172438"></a-plane>
+<a-light type="point" position="0 3 -12" color="#55F5A1" intensity="0.5" distance="6"></a-light>
 
+<!-- KEYPAD (keys generated in script) -->
+<a-entity id="keypad-group" position="2.8 2 -8.35" scale="0.72 0.72 0.72"></a-entity>
 
-        <!-- LEFT EMERGENCY LIGHT -->
+<!-- LEFT WORKSTATION -->
+<a-box position="-5.3 1 -3.5" width="3" height="0.2" depth="1.6" color="#27364D"></a-box>
+<a-box position="-6.5 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+<a-box position="-4.1 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+<a-box position="-6.5 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+<a-box position="-4.1 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
+<a-box position="-5.3 2 -4" width="2" height="1.4" depth="0.15" color="#263A53"></a-box>
+<a-plane id="terminal-screen" class="interactive" data-clue="terminal" position="-5.3 2 -3.915" width="1.8" height="1.2" color="#061522"></a-plane>
+<a-text value="SYSTEM OFFLINE" position="-5.3 2.2 -3.9" align="center" color="#FF4055" width="2.5"></a-text>
+<a-text value="ACCESS RESTRICTED" position="-5.3 1.85 -3.9" align="center" color="#43DFFF" width="2"></a-text>
+<a-text value="RESEARCH TERMINAL" position="-5.3 3.1 -3.9" align="center" color="#8CAFD8" width="3"></a-text>
 
-        <a-light type="point" position="-6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity;
-                    from: 0.2;
-                    to: 1.5;
-                    dur: 650;
-                    dir: alternate;
-                    loop: true;
-                    easing: easeInOutSine">
-        </a-light>
+<!-- RESEARCH EQUIPMENT -->
+<a-box position="-5 1.35 -2.8" width="0.9" height="0.5" depth="0.7" color="#3B506A"></a-box>
+<a-sphere id="power-core" class="interactive" data-clue="core" position="-5 1.9 -2.8" radius="0.3" color="#29DFFF" material="emissive: #087FA0" animation="property: scale; to: 1.12 1.12 1.12; dur: 900; dir: alternate; loop: true; easing: easeInOutSine"></a-sphere>
+<a-torus position="-5 1.9 -2.8" radius="0.43" radius-tubular="0.025" color="#43DFFF" material="emissive: #087FA0" animation="property: rotation; to: 360 0 360; dur: 9000; loop: true; easing: linear"></a-torus>
 
+<!-- RESEARCH LOG -->
+<a-box position="6.5 2.6 -5.5" width="3.5" height="2.5" depth="0.15" color="#24334A"></a-box>
+<a-plane id="research-log" class="interactive" data-clue="log" position="6.5 2.6 -5.405" width="3.2" height="2.2" color="#081624"></a-plane>
+<a-text value="RESEARCH LOG" position="6.5 3.4 -5.39" align="center" color="#47DFFF" width="3.8"></a-text>
+<a-text value="WARNING: FACILITY LOCKDOWN\n\nSecurity protocol activated.\nAccess code AND access card required.\n\nFind the missing access data." position="5.2 2.65 -5.38" color="#B9D2EA" width="3.1" wrap-count="38"></a-text>
 
-        <!-- RIGHT EMERGENCY LIGHT -->
+<!-- SECURITY CABINET -->
+<a-entity id="security-cabinet" position="5.15 0 -2.35">
+  <a-box position="0 1.15 0" width="1.35" height="2.3" depth="0.75" color="#263B54" metalness="0.55" roughness="0.35"></a-box>
+  <a-box position="0 1.15 0.40" width="1.25" height="2.18" depth="0.08" color="#15283D"></a-box>
+  <a-box id="cabinet-door" class="interactive" position="0 1.15 0.47" width="1.18" height="2.08" depth="0.09" color="#36516E" metalness="0.6" roughness="0.3"></a-box>
+  <a-box position="0.43 1.15 0.54" width="0.07" height="0.34" depth="0.08" color="#42DFFF" material="emissive: #087FA0"></a-box>
+  <a-text value="SECURITY STORAGE" position="0 2.52 0.48" align="center" color="#42DFFF" width="2.3"></a-text>
+  <a-text value="CLICK TO OPEN" position="0 0.82 0.54" align="center" color="#B9D2EA" width="1.8"></a-text>
+  <a-light type="point" color="#168DFF" intensity="0.45" distance="3" position="0 1.5 0.9"></a-light>
+</a-entity>
+<a-entity id="hidden-keycard" visible="false" position="5.15 1.15 -1.68" class="interactive">
+  <a-box class="interactive" data-keycard="true" width="0.78" height="0.08" depth="0.48" color="#16C9D4" material="metalness: 0.65; roughness: 0.25; emissive: #075D70" animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true"></a-box>
+  <a-text value="ACCESS CARD" position="0 0.09 0" align="center" color="#FFFFFF" width="1.25"></a-text>
+  <a-text value="TAKE" position="0 -0.16 0" align="center" color="#55F5A1" width="0.8"></a-text>
+</a-entity>
 
-        <a-light type="point" position="6 3 -7" color="#FF263F" intensity="0.2" distance="10" animation="property: light.intensity;
-                    from: 0.2;
-                    to: 1.5;
-                    dur: 650;
-                    delay: 300;
-                    dir: alternate;
-                    loop: true;
-                    easing: easeInOutSine">
-        </a-light>
+<!-- SIGNAGE -->
+<a-text value="ZERO HOUR" position="0 5.35 -5" align="center" color="#43DFFF" width="6"></a-text>
+<a-text value="RESEARCH FACILITY" position="0 5.05 -5" align="center" color="#91A8C7" width="4"></a-text>
 
+<!-- INTRO SCREEN -->
+<a-entity id="intro-panel" position="0 1.6 3.3">
+  <a-plane width="2.8" height="1.95" material="shader: flat; color: #071426; opacity: 1"></a-plane>
+  <a-plane position="0 0.91 0.02" width="2.8" height="0.035" color="#FF304F" material="shader: flat"></a-plane>
+  <a-text value="ZERO HOUR" position="0 0.59 0.04" align="center" color="#42DFFF" width="3" scale="0.65 0.65 0.65"></a-text>
+  <a-text value="RESEARCH FACILITY // SECTOR 09" position="0 0.32 0.04" align="center" color="#91A8C7" width="2.8" scale="0.55 0.55 0.55"></a-text>
+  <a-plane position="0 0.15 0.04" width="2.1" height="0.008" color="#29445D"></a-plane>
+  <a-text value="MISSION BRIEFING" position="0 0 0.05" align="center" color="#FF4055" width="2.5" scale="0.6 0.6 0.6"></a-text>
+  <a-text value="The research facility is under lockdown.\n\nFind the clues, recover the access code,\ncollect the access card and escape\nbefore time runs out." position="-1.12 -0.28 0.05" align="left" anchor="left" color="#DCE8F5" width="2.25" wrap-count="38" scale="0.55 0.55 0.55"></a-text>
+  <a-plane id="vr-start-button" class="interactive" position="0 -0.78 0.06" width="1.5" height="0.32" color="#087D83" material="shader: flat; emissive: #064C52; emissiveIntensity: 0.35" animation="property: material.emissiveIntensity; from: 0.2; to: 0.8; dur: 1200; dir: alternate; loop: true"></a-plane>
+  <a-text value="START MISSION" position="0 -0.78 0.09" align="center" color="#FFFFFF" width="2" scale="0.65 0.65 0.65"></a-text>
+  <a-text value="W / PGUP: FORWARD   S / PGDN: BACK" position="0 -1.02 0.05" align="center" color="#91A8C7" width="2.5" scale="0.48 0.48 0.48"></a-text>
+</a-entity>
 
+<!-- PLAYER -->
+<a-entity id="rig" position="0 0 6.5">
+  <a-camera id="player-camera" position="0 1.6 0" wasd-controls-enabled="false" look-controls>
+    <a-cursor color="#FFFFFF" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .interactive; far: 20"></a-cursor>
 
-        <!-- =========================
-         ROOM STRUCTURE
-    ========================== -->
+    <a-entity id="clue-panel" visible="false" position="0 0 -2.5">
 
-        <!-- Floor -->
-        <a-plane position="0 0 0" rotation="-90 0 0" width="18" height="18" color="#101827" material="roughness: 0.85">
+        <!-- Larger background panel -->
+        <a-plane
+            width="2.7"
+            height="2.1"
+            color="#071426"
+            material="opacity: 0.98; shader: flat">
         </a-plane>
 
-        <!-- Ceiling -->
-        <a-plane position="0 6 0" rotation="90 0 0" width="18" height="18" color="#080E19">
+        <!-- Heading -->
+        <a-text
+            id="clue-heading"
+            value="CLUE DISCOVERED"
+            position="0 0.84 0.02"
+            align="center"
+            anchor="center"
+            baseline="center"
+            color="#42DDFF"
+            width="3"
+            scale="0.85 0.85 0.85">
+        </a-text>
+
+        <!-- Message: top-anchored so multi-line text flows downward without hitting the heading -->
+        <a-text
+            id="clue-message"
+            value=""
+            position="-1.05 0.55 0.02"
+            align="left"
+            anchor="left"
+            baseline="top"
+            color="#FFFFFF"
+            width="2.1"
+            wrap-count="30"
+            scale="0.78 0.78 0.78">
+        </a-text>
+
+        <!-- Close button -->
+        <a-plane
+            id="close-clue"
+            class="interactive"
+            position="0 -0.82 0.03"
+            width="0.8"
+            height="0.28"
+            color="#164A70">
         </a-plane>
-
-
-        <!-- BACK WALL - WITH EXIT OPENING -->
-
-        <!-- Left section -->
-        <a-box position="-5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438">
-        </a-box>
-
-        <!-- Right section -->
-        <a-box position="5.55 3 -9" width="6.9" height="6" depth="0.3" color="#182438">
-        </a-box>
-
-        <!-- Upper section -->
-        <a-box position="0 5.3 -9" width="4.2" height="1.4" depth="0.3" color="#182438">
-        </a-box>
-
-
-        <!-- Left Wall -->
-        <a-box position="-9 3 0" width="0.3" height="6" depth="18" color="#182438">
-        </a-box>
-
-        <!-- Right Wall -->
-        <a-box position="9 3 0" width="0.3" height="6" depth="18" color="#182438">
-        </a-box>
-
-
-        <!-- =========================
-         EMERGENCY LIGHTING
-    ========================== -->
-
-        <a-box position="-8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C"
-            material="emissive: #FF001E">
-        </a-box>
-
-        <a-box position="8.78 4.9 -2" width="0.08" height="0.15" depth="3" color="#FF193C" material="emissive: #FF001E">
-        </a-box>
-
-        <a-box position="0 5.85 -5" width="8" height="0.08" depth="0.12" color="#FF193C" material="emissive: #FF001E">
-        </a-box>
-
-        <!-- Floor light strips -->
-
-        <a-box position="-4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF">
-        </a-box>
-
-        <a-box position="4 0.03 -1" width="0.08" height="0.04" depth="14" color="#245B9D" material="emissive: #174CFF">
-        </a-box>
-
-
-        <!-- =========================
-         EXIT DOOR
-    ========================== -->
-
-        <!-- Door frame -->
-
-        <a-box position="-2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A">
-        </a-box>
-
-        <a-box position="2 2.3 -8.75" width="0.25" height="4.6" depth="0.3" color="#45536A">
-        </a-box>
-
-        <a-box position="0 4.6 -8.75" width="4.2" height="0.25" depth="0.3" color="#45536A">
-        </a-box>
-
-        <!-- Locked door -->
-
-        <a-box id="exit-door" position="0 2.3 -8.7" width="3.7" height="4.3" depth="0.18" color="#202D40">
-        </a-box>
-
-        <!-- Door centre light -->
-
-        <a-box id="door-light" position="0 2.5 -8.58" width="0.08" height="3" depth="0.03" color="#FF263F"
-            material="emissive: #FF001E" animation="property: material.emissiveIntensity;
-           from: 0.3;
-           to: 1.5;
-           dur: 700;
-           dir: alternate;
-           loop: true">
-        </a-box>
-
-        <a-text id="exit-label" value="EXIT - LOCKED" position="0 4.05 -8.55" align="center" color="#FF4055" width="5">
-        </a-text>
-
-        <a-text id="exit-status" value="SECURITY LOCKDOWN ACTIVE" position="0 3.55 -8.55" align="center" color="#FF6575"
-            width="3.5">
-        </a-text>
-        <!-- EXIT CORRIDOR FLOOR -->
-
-        <a-plane position="0 0.01 -12.4" rotation="-90 0 0" width="4.5" height="7" color="#172438">
-        </a-plane>
-
-
-
-
-        <!-- =========================
-     COMPACT SECURITY KEYPAD
-========================== -->
-
-        <a-entity id="keypad-group" position="2.8 2 -8.35" scale="0.72 0.72 0.72">
-
-            <!-- Main housing -->
-            <a-box position="0 0 0" width="1.4" height="2.25" depth="0.25" color="#17253A">
-            </a-box>
-
-            <!-- Heading -->
-            <a-text value="SECURITY ACCESS" position="0 0.98 0.17" align="center" color="#42DFFF" width="2">
-            </a-text>
-
-            <!-- Display background -->
-            <a-plane position="0 0.62 0.16" width="1.1" height="0.3" color="#06101B">
-            </a-plane>
-
-            <!-- Display text -->
-            <a-text id="keypad-display" value="----" position="0 0.62 0.20" align="center" color="#55F5A1" width="1.3"
-                scale="1.2 1.2 1.2">
-            </a-text>
-
-
-            <!-- ROW 1 -->
-
-            <a-plane class="interactive" data-key="1" position="-0.46 0.17 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="1" position="-0.46 0.17 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="2" position="0 0.17 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="2" position="0 0.17 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="3" position="0.46 0.17 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="3" position="0.46 0.17 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <!-- ROW 2 -->
-
-            <a-plane class="interactive" data-key="4" position="-0.46 -0.21 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="4" position="-0.46 -0.21 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="5" position="0 -0.21 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="5" position="0 -0.21 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="6" position="0.46 -0.21 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="6" position="0.46 -0.21 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <!-- ROW 3 -->
-
-            <a-plane class="interactive" data-key="7" position="-0.46 -0.59 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="7" position="-0.46 -0.59 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="8" position="0 -0.59 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="8" position="0 -0.59 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="9" position="0.46 -0.59 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="9" position="0.46 -0.59 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <!-- ROW 4 -->
-
-            <a-plane class="interactive" data-key="CLEAR" position="-0.46 -0.97 0.16" width="0.4" height="0.34"
-                color="#8E303A"></a-plane>
-
-            <a-text value="C" position="-0.46 -0.97 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.2 1.2 1.2"></a-text>
-
-
-            <a-plane class="interactive" data-key="0" position="0 -0.97 0.16" width="0.4" height="0.34"
-                color="#263F5E"></a-plane>
-
-            <a-text value="0" position="0 -0.97 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.4 1.4 1.4"></a-text>
-
-
-            <a-plane class="interactive" data-key="ENTER" position="0.46 -0.97 0.16" width="0.4" height="0.34"
-                color="#176B50"></a-plane>
-
-            <a-text value="OK" position="0.46 -0.97 0.20" align="center" color="#FFFFFF" width="1"
-                scale="1.2 1.2 1.2"></a-text>
-
-        </a-entity>
-
-        <!-- =========================
-         LEFT WORKSTATION
-    ========================== -->
-
-        <!-- Desk -->
-
-        <a-box position="-5.3 1 -3.5" width="3" height="0.2" depth="1.6" color="#27364D">
-        </a-box>
-
-        <!-- Desk legs -->
-
-        <a-box position="-6.5 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
-
-        <a-box position="-4.1 0.5 -3" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
-
-        <a-box position="-6.5 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
-
-        <a-box position="-4.1 0.5 -4" width="0.15" height="1" depth="0.15" color="#34435A"></a-box>
-
-        <!-- Monitor -->
-
-        <a-box position="-5.3 2 -4" width="2" height="1.4" depth="0.15" color="#263A53">
-        </a-box>
-
-        <a-plane id="terminal-screen" class="interactive" data-clue="terminal" position="-5.3 2 -3.915" width="1.8"
-            height="1.2" color="#061522">
-        </a-plane>
-
-        <a-text value="SYSTEM OFFLINE" position="-5.3 2.2 -3.9" align="center" color="#FF4055" width="2.5">
-        </a-text>
-
-        <a-text value="ACCESS RESTRICTED" position="-5.3 1.85 -3.9" align="center" color="#43DFFF" width="2">
-        </a-text>
-
-        <a-text value="RESEARCH TERMINAL" position="-5.3 3.1 -3.9" align="center" color="#8CAFD8" width="3">
-        </a-text>
-
-
-        <!-- =========================
-         RESEARCH EQUIPMENT
-    ========================== -->
-
-        <!-- Storage container -->
-
-        <a-box position="-5 1.35 -2.8" width="0.9" height="0.5" depth="0.7" color="#3B506A">
-        </a-box>
-
-        <!-- Glowing power core -->
-
-        <a-sphere id="power-core" class="interactive" data-clue="core" position="-5 1.9 -2.8" radius="0.3"
-            color="#29DFFF" material="emissive: #087FA0">
-        </a-sphere>
-
-        <a-torus position="-5 1.9 -2.8" radius="0.43" radius-tubular="0.025" color="#43DFFF"
-            material="emissive: #087FA0"
-            animation="property: rotation; to: 360 0 360; dur: 9000; loop: true; easing: linear">
-        </a-torus>
-
-
-        <!-- =========================
-         RIGHT WALL - RESEARCH LOG
-    ========================== -->
-
-        <a-box position="6.5 2.6 -5.5" width="3.5" height="2.5" depth="0.15" color="#24334A">
-        </a-box>
-
-        <a-plane id="research-log" class="interactive" data-clue="log" position="6.5 2.6 -5.405" width="3.2"
-            height="2.2" color="#081624">
-        </a-plane>
-
-        <a-text value="RESEARCH LOG" position="6.5 3.4 -5.39" align="center" color="#47DFFF" width="3.8">
-        </a-text>
 
         <a-text
-            value="WARNING: FACILITY LOCKDOWN\n\nSecurity protocol activated.\nAccess code required.\n\nFind the missing access data."
-            position="5.2 2.65 -5.38" color="#B9D2EA" width="3.1" wrap-count="38">
+            value="CLOSE"
+            position="0 -0.82 0.05"
+            align="center"
+            anchor="center"
+            baseline="center"
+            color="#FFFFFF"
+            width="1.2">
         </a-text>
 
-
-        <!-- =========================
-         ROOM SIGNAGE
-    ========================== -->
-
-        <a-text value="ZERO HOUR" position="0 5.35 -5" align="center" color="#43DFFF" width="6">
-        </a-text>
-
-        <a-text value="RESEARCH FACILITY" position="0 5.05 -5" align="center" color="#91A8C7" width="4">
-        </a-text>
-
-
-                <!-- ZERO HOUR - INTRODUCTION SCREEN -->
-
-                <a-entity id="intro-panel" visible="true" position="0 1.6 3.3">
-
-                    <!-- Opaque background -->
-                    <a-plane position="0 0 0" width="2.8" height="1.95"
-                        material="shader: flat; color: #071426; opacity: 1">
-                    </a-plane>
-
-                    <!-- Red top accent -->
-                    <a-plane position="0 0.91 0.02" width="2.8" height="0.035" color="#FF304F" material="shader: flat">
-                    </a-plane>
-
-                    <!-- Main title -->
-                    <a-text value="ZERO HOUR" position="0 0.59 0.04" align="center" color="#42DFFF" width="3"
-                        scale="0.65 0.65 0.65">
-                    </a-text>
-
-                    <!-- Subtitle -->
-                    <a-text value="RESEARCH FACILITY // SECTOR 09" position="0 0.32 0.04" align="center" color="#91A8C7"
-                        width="2.8" scale="0.55 0.55 0.55">
-                    </a-text>
-
-                    <!-- Divider -->
-                    <a-plane position="0 0.15 0.04" width="2.1" height="0.008" color="#29445D">
-                    </a-plane>
-
-                    <!-- Mission heading -->
-                    <a-text value="MISSION BRIEFING" position="0 0.00 0.05" align="center" color="#FF4055" width="2.5"
-                        scale="0.6 0.6 0.6">
-                    </a-text>
-
-                    <!-- Description -->
-                    <a-text
-                        value="The research facility is under lockdown.\n\nFind the security clues, recover the access code,\nand escape before time runs out."
-                        position="-1.12 -0.25 0.05" align="left" anchor="left" color="#DCE8F5" width="2.25"
-                        wrap-count="38" scale="0.55 0.55 0.55">
-                    </a-text>
-
-
-                </a-entity>
-
-
-        <!-- =========================
-         PLAYER CAMERA
-    ========================== -->
-
-        <a-entity position="0 0 6.5">
-
-            <a-camera id="player-camera" position="0 1.6 0" wasd-controls look-controls>
-
-                <!-- Central aiming cursor -->
-                <a-cursor color="#FFFFFF" cursor="rayOrigin: mouse; fuse: false"
-                    raycaster="objects: .interactive; far: 20">
-                </a-cursor>
-
-
-
-                <!-- CLUE INFORMATION PANEL -->
-
-                <a-entity id="clue-panel" visible="false" position="0 0 -2.5">
-
-                    <!-- Panel background -->
-                    <a-plane width="2.7" height="1.7" color="#071426" material="opacity: 0.97; shader: flat">
-                    </a-plane>
-
-                    <!-- Heading -->
-                    <a-text id="clue-heading" value="CLUE DISCOVERED" position="0 0.55 0.02" align="center"
-                        color="#42DDFF" width="3">
-                    </a-text>
-
-                    <!-- Clue description -->
-                    <a-text id="clue-message" value="" position="-1.1 0.1 0.02" color="#FFFFFF" width="2.2"
-                        wrap-count="32">
-                    </a-text>
-
-                    <!-- Close button -->
-                    <a-plane id="close-clue" class="interactive" position="0 -0.58 0.03" width="0.8" height="0.3"
-                        color="#164A70">
-                    </a-plane>
-
-                    <a-text value="CLOSE" position="0 -0.58 0.05" align="center" color="#FFFFFF" width="1.2">
-                    </a-text>
-
-                </a-entity>
-
-                <!-- TOP LEFT - CLUE COUNTER -->
-
-                <a-text id="clue-counter" value="CLUES: 0/3" position="-1.65 0.78 -2.5" align="left" color="#42DDFF"
-                    width="2" scale="0.85 0.85 0.85">
-                </a-text>
-
-
-
-                <!-- TOP LEFT - COUNTDOWN -->
-
-                <a-text id="timer-display" value="TIME: 05:00" position="-1.65 1.05 -2.5" align="left" color="#55F5A1"
-                    width="2" scale="0.85 0.85 0.85">
-                </a-text>
-
-
-                <!-- MISSION COMPLETION PANEL -->
-
-                <a-entity id="mission-panel" visible="false" position="0 0 -2.5">
-
-                    <a-plane width="3.5" height="1.8" color="#071426" material="opacity: 0.98; shader: flat">
-                    </a-plane>
-
-                    <a-text id="mission-title" value="MISSION COMPLETE" position="0 0.45 0.02" align="center"
-                        color="#55F5A1" width="3.5">
-                    </a-text>
-
-                    <a-text id="mission-message" value="You escaped the research facility!" position="0 0.05 0.02"
-                        align="center" color="#FFFFFF" width="3.1">
-                    </a-text>
-
-                    <a-text value="ZERO HOUR - SECTOR 09" position="0 -0.48 0.02" align="center" color="#42DFFF"
-                        width="2.5">
-                    </a-text>
-
-                    <a-text value="Refresh the browser to play again" position="0 -0.7 0.02" align="center"
-                        color="#AABBD0" width="2.2">
-                    </a-text>
-
-                </a-entity>
-
-
-            </a-camera>
-
-        </a-entity>
-
-
-    </a-scene>
-
-    <button id="desktop-start-button" type="button">START MISSION</button>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-
-            // References to the information panel
-            const cluePanel = document.querySelector('#clue-panel');
-            const clueHeading = document.querySelector('#clue-heading');
-            const clueMessage = document.querySelector('#clue-message');
-            const clueCounter = document.querySelector('#clue-counter');
-            const closeButton = document.querySelector('#close-clue');
-
-            // Store discovered clues
-            const foundClues = new Set();
-
-            // All available clues
-            const clues = {
-
-                log: {
-                    title: 'RESEARCH LOG',
-                    message:
-                        'The access code has four digits.\n\n' +
-                        'The first two digits represent the facility sector.\n\n' +
-                        'The final two digits represent the research log number.'
-                },
-
-                terminal: {
-                    title: 'TERMINAL DATA',
-                    message:
-                        'SECURITY RECORD FOUND\n\n' +
-                        'The facility sector number is 09.\n\n' +
-                        ''
-                },
-
-                core: {
-                    title: 'POWER CORE DATA',
-                    message:
-                        'RESEARCH DATABASE RECOVERED\n\n' +
-                        'The research log number is 07.\n\n' +
-                        ''
-                }
-
-            };
-
-            // Handle interactions with objects
-            document.querySelectorAll('[data-clue]').forEach(function (object) {
-
-                object.addEventListener('click', function () {
-
-                    const clueType = object.getAttribute('data-clue');
-                    const clue = clues[clueType];
-
-                    if (!clue) return;
-
-                    // Display the clue
-                    clueHeading.setAttribute('value', clue.title);
-                    clueMessage.setAttribute('value', clue.message);
-
-                    cluePanel.setAttribute('visible', true);
-
-                    // Record discovered clue
-                    foundClues.add(clueType);
-
-                    // Update counter
-                    clueCounter.setAttribute(
-                        'value',
-                        `CLUES DISCOVERED: ${foundClues.size}/3`
-                    );
-
-                    console.log('Clue discovered:', clueType);
-
-                });
-
-            });
-
-            // Close the information panel
-            closeButton.addEventListener('click', function () {
-                cluePanel.setAttribute('visible', false);
-            });
-
-        });
-    </script>
-
-
-
-    <script>
-
-        // ===============================
-        // ZERO HOUR - SECURITY SYSTEM
-        // ===============================
-
-        document.addEventListener('DOMContentLoaded', function () {
-
-            const display = document.querySelector('#keypad-display');
-
-            const buttons = document.querySelectorAll('[data-key]');
-
-            const door = document.querySelector('#exit-door');
-
-            const exitLabel = document.querySelector('#exit-label');
-
-            const exitStatus = document.querySelector('#exit-status');
-
-            // Correct security code
-            const correctCode = '0907';
-
-            // Player input
-            let enteredCode = '';
-
-            // Game state
-            let unlocked = false;
-
-            window.zeroHourUnlocked = false;
-
-
-            // Update the digital display
-            function updateDisplay() {
-
-                display.setAttribute(
-                    'value',
-                    enteredCode.padEnd(4, '_')
-                );
-
-            }
-
-
-            // Handle keypad button clicks
-            buttons.forEach(function (button) {
-
-                button.addEventListener('click', function () {
-
-                    if (unlocked) return;
-
-                    const key = button.getAttribute('data-key');
-                    window.playZeroHourSound('key');
-
-                    // CLEAR BUTTON
-                    if (key === 'CLEAR') {
-
-                        enteredCode = '';
-
-                        updateDisplay();
-
-                        return;
-
-                    }
-
-
-                    // ENTER BUTTON
-                    if (key === 'ENTER') {
-
-                        if (enteredCode === correctCode) {
-
-                            // Correct code!
-                            unlocked = true;
-
-                            window.zeroHourUnlocked = true;
-
-                            window.playZeroHourSound('success');
-
-                            display.setAttribute(
-                                'value',
-                                'ACCESS OK'
-                            );
-
-                            display.setAttribute(
-                                'color',
-                                '#55F5A1'
-                            );
-
-                            exitLabel.setAttribute(
-                                'value',
-                                'EXIT - UNLOCKED'
-                            );
-
-                            exitLabel.setAttribute(
-                                'color',
-                                '#55F5A1'
-                            );
-
-                            exitStatus.setAttribute(
-                                'value',
-                                'ACCESS GRANTED'
-                            );
-
-                            exitStatus.setAttribute(
-                                'color',
-                                '#55F5A1'
-                            );
-
-                            console.log('Security system unlocked!');
-
-
-                            // Animate the door
-                            door.setAttribute('animation__open', {
-
-                                property: 'position',
-
-                                to: '4 2.3 -8.7',
-
-                                dur: 2200,
-
-                                easing: 'easeInOutQuad'
-
-                            });
-
-                            // Move the door light together with the door
-
-                            const doorLight = document.querySelector('#door-light');
-
-                            doorLight.setAttribute('animation__open', {
-
-                                property: 'position',
-
-                                to: '4 2.5 -8.58',
-
-                                dur: 2200,
-
-                                easing: 'easeInOutQuad'
-
-                            });
-
-                            // Change the light from red to green
-
-                            doorLight.setAttribute('color', '#55F5A1');
-
-                            doorLight.setAttribute(
-                                'material',
-                                'emissive: #55F5A1'
-                            );
-
-
-                        } else {
-
-                            // Incorrect code
-                            display.setAttribute(
-                                'value',
-                                'ERROR'
-                            );
-
-                            display.setAttribute(
-                                'color',
-                                '#FF304F'
-                            );
-
-                            console.log('Incorrect security code');
-                            window.playZeroHourSound('error');
-                            // Reset after a short delay
-                            setTimeout(function () {
-
-                                enteredCode = '';
-
-                                display.setAttribute(
-                                    'color',
-                                    '#55F5A1'
-                                );
-
-                                updateDisplay();
-
-                            }, 1200);
-
-                        }
-
-                        return;
-
-                    }
-
-
-                    // NUMBER BUTTONS
-                    if (/^\d$/.test(key) && enteredCode.length < 4) {
-
-                        enteredCode += key;
-
-                        updateDisplay();
-
-                    }
-
-                });
-
-            });
-
-            console.log('ZERO HOUR security system initialized.');
-
-        });
-
-    </script>
-
-
-    <script>
-
-        // =====================================
-        // ZERO HOUR - GAME MANAGEMENT SYSTEM
-        // =====================================
-
-        // Sound effects using Web Audio API
-
-
-        let zeroHourAudio = null;
-
-        window.playZeroHourSound = function (type) {
-
-            const AudioContextClass =
-                window.AudioContext || window.webkitAudioContext;
-
-            if (!AudioContextClass) return;
-
-            // Reuse the same audio context
-            if (!zeroHourAudio) {
-                zeroHourAudio = new AudioContextClass();
-            }
-
-            const audio = zeroHourAudio;
-
-            // Different sounds for different events
-            let frequencies;
-            let duration;
-            let volume;
-            let oscillatorType;
-
-            switch (type) {
-
-                case 'key':
-                    frequencies = [750];
-                    duration = 0.07;
-                    volume = 0.045;
-                    oscillatorType = 'sine';
-                    break;
-
-                case 'success':
-                    frequencies = [440, 554, 659, 880];
-                    duration = 0.2;
-                    volume = 0.08;
-                    oscillatorType = 'sine';
-                    break;
-
-                case 'error':
-                    frequencies = [180, 130];
-                    duration = 0.2;
-                    volume = 0.06;
-                    oscillatorType = 'sawtooth';
-                    break;
-
-                default:
-                    return;
-            }
-
-            function playTones() {
-
-                const startTime = audio.currentTime;
-
-                frequencies.forEach(function (frequency, index) {
-
-                    const oscillator = audio.createOscillator();
-                    const gain = audio.createGain();
-
-                    const start = startTime + index * 0.12;
-
-                    oscillator.type = oscillatorType;
-                    oscillator.frequency.value = frequency;
-
-                    gain.gain.setValueAtTime(0.0001, start);
-
-                    gain.gain.exponentialRampToValueAtTime(
-                        volume,
-                        start + 0.015
-                    );
-
-                    gain.gain.exponentialRampToValueAtTime(
-                        0.0001,
-                        start + duration
-                    );
-
-                    oscillator.connect(gain);
-                    gain.connect(audio.destination);
-
-                    oscillator.start(start);
-                    oscillator.stop(start + duration + 0.02);
-
-                });
-
-            }
-
-            // Browsers may suspend audio until user interaction
-            if (audio.state === 'suspended') {
-
-                audio.resume().then(playTones).catch(function (error) {
-                    console.warn('Audio could not start:', error);
-                });
-
-            } else {
-
-                playTones();
-
-            }
-
-        };
-
-
-
-        // Wait until the page loads
-
-        document.addEventListener('DOMContentLoaded', function () {
-
-            const timerDisplay =
-                document.querySelector('#timer-display');
-
-            const missionPanel =
-                document.querySelector('#mission-panel');
-
-            const missionTitle =
-                document.querySelector('#mission-title');
-
-            const missionMessage =
-                document.querySelector('#mission-message');
-
-            const camera =
-                document.querySelector('#player-camera');
-
-            const playerRig = camera.parentElement;
-
-
-            // Five-minute countdown
-
-            let remainingSeconds = 300;
-
-            let gameEnded = false;
-
-            let gameStarted = false;
-
-
-            // Update countdown display
-
-            function updateTimer() {
-
-                const minutes =
-                    Math.floor(remainingSeconds / 60);
-
-                const seconds =
-                    remainingSeconds % 60;
-
-                const formatted =
-                    String(minutes).padStart(2, '0') +
-                    ':' +
-                    String(seconds).padStart(2, '0');
-
-                timerDisplay.setAttribute(
-                    'value',
-                    'TIME: ' + formatted
-                );
-
-                // Change colour when time is running out
-
-                if (remainingSeconds <= 60) {
-
-                    timerDisplay.setAttribute(
-                        'color',
-                        '#FF304F'
-                    );
-
-                }
-
-            }
-
-
-            // Display ending screen
-
-            function finishGame(title, message, success) {
-
-                if (gameEnded) return;
-
-                gameEnded = true;
-
-                missionTitle.setAttribute('value', title);
-
-                missionMessage.setAttribute('value', message);
-
-                missionTitle.setAttribute(
-                    'color',
-                    success ? '#55F5A1' : '#FF4055'
-                );
-
-                missionPanel.setAttribute('visible', true);
-
-                console.log('Game ended:', title);
-
-                window.stopZeroHourAmbience();
-
-            }
-
-
-            // Start countdown
-
-            updateTimer();
-
-
-            // ==================================
-            // INTRODUCTION SCREEN INTERACTION
-            // ==================================
-
-            const introPanel = document.querySelector('#intro-panel');
-            const desktopStartButton = document.querySelector('#desktop-start-button');
-            const clueCounter = document.querySelector('#clue-counter');
-
-            // Keep the game HUD hidden until the mission starts.
-            timerDisplay.setAttribute('visible', false);
-            clueCounter.setAttribute('visible', false);
-
-            function startMission() {
-                if (gameStarted || gameEnded) return;
-
-                gameStarted = true;
-                introPanel.setAttribute('visible', false);
-                timerDisplay.setAttribute('visible', true);
-                clueCounter.setAttribute('visible', true);
-
-                // Hide the ordinary HTML fallback button.
-                if (desktopStartButton) desktopStartButton.hidden = true;
-
-                if (window.startZeroHourAmbience) {
-                    window.startZeroHourAmbience();
-                }
-
-                console.log('ZERO HOUR mission started!');
-            }
-
-            // Reliable desktop mouse click.
-            if (desktopStartButton) {
-                desktopStartButton.addEventListener('click', startMission);
-            }
-
-
-            const timerInterval = setInterval(function () {
-
-                if (gameEnded) {
-                    clearInterval(timerInterval);
-                    return;
-                }
-
-                // Do not count down until the player starts the mission.
-                if (!gameStarted) return;
-
-                remainingSeconds--;
-                updateTimer();
-
-                if (remainingSeconds <= 0) {
-
-                    clearInterval(timerInterval);
-
-                    finishGame(
-                        'TIME EXPIRED',
-                        'The facility lockdown has expired.',
-                        false
-                    );
-
-                }
-
-            }, 1000);
-
-
-            // =================================
-            // ESCAPE DETECTION
-            // =================================
-
-            setInterval(function () {
-
-                if (gameEnded) return;
-
-                // Player must unlock the door first
-
-                if (!window.zeroHourUnlocked) return;
-
-                // Read player position
-                // Camera moves inside its parent entity.
-
-                const cameraPosition =
-                    camera.getAttribute('position');
-
-                const rigPosition =
-                    playerRig.getAttribute('position');
-
-                // Calculate world coordinates
-
-                const worldX =
-                    cameraPosition.x + rigPosition.x;
-
-                const worldZ =
-                    cameraPosition.z + rigPosition.z;
-
-                // Check if player has crossed the exit
-
-                if (
-                    worldZ < -11.5 &&
-                    Math.abs(worldX) < 1.6
-                ) {
-
-                    finishGame(
-                        'MISSION COMPLETE',
-                        'You escaped the research facility!',
-                        true
-                    );
-
-                    clearInterval(timerInterval);
-
-                    window.playZeroHourSound('success');
-
-                }
-
-            }, 200);
-
-        });
-
-    </script>
-
-
-    <script>
-
-        // ====================================
-        // ZERO HOUR - AMBIENT AUDIO SYSTEM
-        // ====================================
-
-        let ambientContext = null;
-        let ambientOscillator = null;
-        let ambientGain = null;
-        let alarmInterval = null;
-
-
-        // Start background atmosphere
-
-        window.startZeroHourAmbience = async function () {
-
-            const AudioContextClass =
-                window.AudioContext || window.webkitAudioContext;
-
-            if (!AudioContextClass) return;
-
-            if (ambientContext) return;
-
-            ambientContext = new AudioContextClass();
-
-            await ambientContext.resume();
-
-            // Low-frequency background hum
-
-            ambientOscillator =
-                ambientContext.createOscillator();
-
-            ambientGain =
-                ambientContext.createGain();
-
-            ambientOscillator.type = 'sine';
-
-            ambientOscillator.frequency.value = 55;
-
-            ambientGain.gain.value = 0.012;
-
-            ambientOscillator.connect(ambientGain);
-
-            ambientGain.connect(ambientContext.destination);
-
-            ambientOscillator.start();
-
-
-            // Start occasional warning signals
-
-            playAmbientWarning();
-
-            alarmInterval = setInterval(
-                playAmbientWarning,
-                7000
-            );
-
-        };
-
-
-        // Occasional electronic warning
-
-        function playAmbientWarning() {
-
-            if (!ambientContext) return;
-
-            const frequencies = [740, 620];
-
-            frequencies.forEach(function (frequency, index) {
-
-                const oscillator =
-                    ambientContext.createOscillator();
-
-                const gain =
-                    ambientContext.createGain();
-
-                const start =
-                    ambientContext.currentTime + index * 0.25;
-
-                oscillator.type = 'sine';
-
-                oscillator.frequency.value = frequency;
-
-                gain.gain.setValueAtTime(0.0001, start);
-
-                gain.gain.linearRampToValueAtTime(
-                    0.035,
-                    start + 0.04
-                );
-
-                gain.gain.exponentialRampToValueAtTime(
-                    0.0001,
-                    start + 0.2
-                );
-
-                oscillator.connect(gain);
-
-                gain.connect(ambientContext.destination);
-
-                oscillator.start(start);
-
-                oscillator.stop(start + 0.22);
-
-            });
-
+    </a-entity>
+
+    <a-text id="clue-counter" value="CLUES: 0/3  |  CARD: NO" position="-1.65 0.78 -2.5" align="left" color="#42DDFF" width="2" scale="0.85 0.85 0.85" visible="false"></a-text>
+    <a-text id="timer-display" value="TIME: 05:00" position="-1.65 1.05 -2.5" align="left" color="#55F5A1" width="2" scale="0.85 0.85 0.85" visible="false"></a-text>
+
+    <a-entity id="mission-panel" visible="false" position="0 0 -2.5">
+      <a-plane width="3.5" height="1.9" color="#071426" material="opacity: 0.98; shader: flat"></a-plane>
+      <a-text id="mission-title" value="MISSION COMPLETE" position="0 0.62 0.02" align="center" color="#55F5A1" width="3.5"></a-text>
+      <a-text id="mission-message" value="" position="0 0.12 0.02" align="center" color="#FFFFFF" width="3.1"></a-text>
+      <a-text value="ZERO HOUR - SECTOR 09" position="0 -0.45 0.02" align="center" color="#42DFFF" width="2.5"></a-text>
+      <a-text value="Press A / Enter or refresh to play again" position="0 -0.72 0.02" align="center" color="#AABBD0" width="2.4"></a-text>
+    </a-entity>
+  </a-camera>
+</a-entity>
+
+<!-- VR hand controllers (headset controllers, separate from the gamepad) -->
+<a-entity id="left-controller" laser-controls="hand: left" raycaster="objects: .interactive; far: 20" line="color: #42DFFF; opacity: 0.85"></a-entity>
+<a-entity id="right-controller" laser-controls="hand: right" raycaster="objects: .interactive; far: 20" line="color: #42DFFF; opacity: 0.85"></a-entity>
+</a-scene>
+
+<button id="desktop-start-button" type="button">START MISSION</button>
+<button id="cal-open" class="hb" type="button">🎮 CONTROLLER SETUP</button>
+
+<div id="game-controls">
+  <button class="hb" id="pause-button" type="button">Ⅱ PAUSE</button>
+  <button class="hb" id="hint-button" type="button">? HINT</button>
+  <button class="hb" id="sound-button" type="button">♫ SOUND ON</button>
+  <button class="hb" id="cal-button" type="button">🎮 SETUP</button>
+  <button class="hb" id="restart-button" type="button">↻ RESTART</button>
+</div>
+<div id="checklist" class="hud"></div>
+<div id="objective-banner" class="hud"><strong>MISSION OBJECTIVE</strong><br>Find all 3 clues, recover the 4-digit code, take the access card from the security cabinet, unlock the exit and escape.</div>
+<div id="prompt" class="hud"></div>
+<div id="pad-hud" class="hud off">🎮 No controller</div>
+<div id="debug" class="hud"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="pause-overlay">MISSION PAUSED<small>Start / P to resume · View / R restart<br>W / PageUp forward · S / PageDown backward · A/D strafe · Arrow keys look · E interact · H hint · K keypad · Shift sprint</small></div>
+<div id="restart-confirm" role="dialog" aria-modal="true" aria-labelledby="restart-title">
+  <div class="restart-card">
+    <div id="restart-title">RESTART MISSION?</div>
+    <small>Press A to confirm or B to cancel.<br>The current mission progress will be lost.</small>
+    <div class="restart-actions">
+      <button class="hb" id="confirm-restart" type="button">A · RESTART</button>
+      <button class="hb" id="cancel-restart" type="button">B · CANCEL</button>
+    </div>
+  </div>
+</div>
+<div id="cal-box"><div id="cal-text"></div></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const CODE = '0907';
+
+  const Z = { started: false, paused: false, ended: false, unlocked: false, unlockAt: 0,
+              card: false, cabinet: false, time: 300, shownSec: 300, clues: new Set(), clueOpen: false,
+              kpMode: false, code: '', sound: true, penalties: 0, target: null, sel: { r: 3, c: 1 } };
+
+  let scene, rig, cam, cursorEl, display, door, keyEls = [], selBox;
+
+  // ---------- helpers ----------
+  const toastEl = $('#toast'); let toastT;
+  function say(msg, ms) {
+    toastEl.textContent = msg; toastEl.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = 'none', ms || 4000);
+  }
+  function mk(tag, attrs, parent) {
+    const e = document.createElement(tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e); return e;
+  }
+  const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+  // ---------- audio (one shared context) ----------
+  let AC, amb;
+  function ctx() {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    AC = AC || new C(); if (AC.state === 'suspended') AC.resume(); return AC;
+  }
+  function tone(f, t0, dur, vol, type) {
+    const a = ctx(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t0;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    o.connect(g); g.connect(a.destination); o.start(s); o.stop(s + dur + 0.02);
+  }
+  function sfx(n) {
+    if (!Z.sound) return;
+    try {
+      const S = { key: [[750], .07, .045, 'sine'], nav: [[520], .04, .03, 'sine'], success: [[440, 554, 659, 880], .2, .08, 'sine'], error: [[180, 130], .2, .06, 'sawtooth'] }[n];
+      S[0].forEach((f, i) => tone(f, i * .12, S[1], S[2], S[3]));
+    } catch (e) {}
+  }
+  function ambOn() {
+    if (amb || !Z.sound) return;
+    try {
+      const a = ctx(); if (!a) return;
+      const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 55; g.gain.value = .012;
+      o.connect(g); g.connect(a.destination); o.start();
+      const warn = () => { tone(740, 0, .2, .035, 'sine'); tone(620, .25, .2, .035, 'sine'); };
+      warn(); amb = { o, iv: setInterval(warn, 7000) };
+    } catch (e) {}
+  }
+  function ambOff() { if (!amb) return; clearInterval(amb.iv); try { amb.o.stop(); } catch (e) {} amb = null; }
+
+  // ---------- gamepad: mapping, profile, rumble ----------
+  const DEF = {
+    axes: { mx: [0, 1], my: [1, 1], lx: [2, 1], ly: [3, 1] },
+    btn: { interact: [0, 7], back: [1], hint: [2], keypad: [3], pause: [9], restart: [8], sprint: [10, 4] },
+    // Standard Gamepad API D-pad buttons. The setup wizard can replace these
+    // with the actual button indexes or axis values reported by a DInput pad.
+    dpad: {
+      buttons: { u: [12], d: [13], l: [14], r: [15] },
+      axes: { u: null, d: null, l: null, r: null }
+    }
+  };
+
+  function mergeMap(saved) {
+    return {
+      axes: { ...DEF.axes, ...(saved.axes || {}) },
+      btn: { ...DEF.btn, ...(saved.btn || {}) },
+      dpad: {
+        buttons: { ...DEF.dpad.buttons, ...((saved.dpad && saved.dpad.buttons) || {}) },
+        axes: { ...DEF.dpad.axes, ...((saved.dpad && saved.dpad.axes) || {}) }
+      }
+    };
+  }
+
+  let map = JSON.parse(JSON.stringify(DEF));
+  try {
+    const saved = localStorage.getItem('zh-gp12-map');
+    if (saved) map = mergeMap(JSON.parse(saved));
+  } catch (e) {
+    map = JSON.parse(JSON.stringify(DEF));
+  }
+
+  const DZ = 0.18;
+  function getPad() {
+    const l = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+    return l.find(p => /fantech|gp12/i.test(p.id)) || l[0] || null;
+  }
+  function stick(x, y) {
+    const m = Math.hypot(x, y); if (m < DZ) return [0, 0];
+    const k = (Math.min(m, 1) - DZ) / (1 - DZ) / m; return [x * k, y * k];
+  }
+  const bDown = (p, i) => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.6));
+  const axv = (p, a) => (p.axes[a[0]] || 0) * a[1];
+  function rumble(strong, weak, ms) {
+    const p = getPad(); if (!p) return;
+    try { if (p.vibrationActuator && p.vibrationActuator.playEffect) p.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: ms, weakMagnitude: weak, strongMagnitude: strong }); } catch (e) {}
+    try { if (p.hapticActuators && p.hapticActuators[0]) p.hapticActuators[0].pulse(strong, ms); } catch (e) {}
+  }
+  function dpad(p) {
+    const out = { u: 0, d: 0, l: 0, r: 0 };
+
+    // Read each direction from either a mapped button or a calibrated axis.
+    // Axis mappings store [axisIndex, pressedValue, neutralValue]. This avoids
+    // treating a neutral DirectInput hat-switch value as a direction.
+    for (const dir of ['u', 'd', 'l', 'r']) {
+      const axisMap = map.dpad && map.dpad.axes ? map.dpad.axes[dir] : null;
+
+      if (Array.isArray(axisMap) && axisMap.length >= 3) {
+        const [axisIndex, pressedValue, neutralValue] = axisMap;
+        const current = p.axes[axisIndex];
+        if (Number.isFinite(current) &&
+            Math.abs(pressedValue - neutralValue) > 0.25 &&
+            Math.abs(current - pressedValue) <= 0.16) {
+          out[dir] = 1;
         }
+        continue;
+      }
 
+      const indexes = map.dpad && map.dpad.buttons ? map.dpad.buttons[dir] : null;
+      if (Array.isArray(indexes)) {
+        out[dir] = indexes.some(index => bDown(p, index)) ? 1 : 0;
+      } else if (Number.isInteger(indexes)) {
+        out[dir] = bDown(p, indexes) ? 1 : 0;
+      }
+    }
 
-        // Stop atmosphere
+    return out;
+  }
 
-        window.stopZeroHourAmbience = function () {
+  const prev = {}; const KE = {}; const K = {};
+  function edge(name, down) { const e = down && !prev[name]; prev[name] = down; return e; }
 
-            if (alarmInterval) {
-                clearInterval(alarmInterval);
-                alarmInterval = null;
-            }
+  function readInput(p) {
+    const I = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, dp: { u: 0, d: 0, l: 0, r: 0 }, e: {} };
+    if (p) {
+      [I.mx, I.my] = stick(axv(p, map.axes.mx), axv(p, map.axes.my));
+      [I.lx, I.ly] = stick(axv(p, map.axes.lx), axv(p, map.axes.ly));
+      I.dp = dpad(p);
+      for (const a in map.btn) { const dn = map.btn[a].some(i => bDown(p, i)); if (a === 'sprint') I.sprint = dn; I.e[a] = edge(a, dn); }
+    }
+    for (const a in KE) { if (KE[a]) I.e[a] = true; KE[a] = false; }
+    if (K.shift) I.sprint = true;
+    // keyboard arrows: navigate keypad in keypad mode, otherwise look around
+    const ax = (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0), ay = (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0);
+    if (Z.kpMode) { if (ax > 0) I.dp.r = 1; if (ax < 0) I.dp.l = 1; if (ay > 0) I.dp.d = 1; if (ay < 0) I.dp.u = 1; }
+    else { I.lx += ax; I.ly += ay; }
+    return I;
+  }
 
-            if (!ambientContext) return;
+  // ---------- controller setup wizard ----------
+  const STEPS = [
+    ['mx', 'Push the LEFT stick to the RIGHT', 'a'], ['my', 'Push the LEFT stick DOWN', 'a'],
+    ['lx', 'Push the RIGHT stick to the RIGHT', 'a'], ['ly', 'Push the RIGHT stick DOWN', 'a'],
+    ['interact', 'Press INTERACT (normally A)', 'b'], ['back', 'Press BACK / CANCEL (normally B)', 'b'],
+    ['hint', 'Press HINT (normally X)', 'b'], ['keypad', 'Press KEYPAD MODE (normally Y)', 'b'],
+    ['pause', 'Press PAUSE (normally START)', 'b'],
+    ['restart', 'Press RESTART (normally VIEW / BACK button)', 'b'],
+    ['sprint', 'Press SPRINT (normally stick-click L3)', 'b'],
+    ['u', 'Press D-PAD UP', 'dpad'], ['d', 'Press D-PAD DOWN', 'dpad'],
+    ['l', 'Press D-PAD LEFT', 'dpad'], ['r', 'Press D-PAD RIGHT', 'dpad']
+  ];
+  let cal = null;
+  function calShow() {
+    const s = STEPS[cal.i];
+    $('#cal-text').innerHTML = 'CONTROLLER SETUP · ' + (cal.i + 1) + '/' + STEPS.length + '<br>' + s[1] +
+      '<small>Release the control between steps · Esc = cancel · D = restore defaults</small>';
+  }
+  function calStart() {
+    const p = getPad();
+    if (!p) { say('No controller detected. Press any button on the Fantech GP12 first (and check the X/D switch on it).', 5000); return; }
+    cal = { i: 0, tmp: JSON.parse(JSON.stringify(DEF)), armed: false, used: [], base: Array.from(p.axes) };
+    $('#cal-box').style.display = 'flex'; calShow();
+  }
+  function calEnd(msg) { cal = null; $('#cal-box').style.display = 'none'; if (msg) say(msg, 3500); }
+  function calTick(p) {
+    const st = STEPS[cal.i];
+    // Axis 9 is sometimes used as a DirectInput D-pad hat switch. Ignore it
+    // while learning analog sticks, but keep it available during D-pad setup.
+    const dev = Array.from(p.axes).map((v, j) =>
+      (st[2] === 'a' && p.axes.length >= 10 && j === 9) ? 0 : v - cal.base[j]
+    );
+    const idleThreshold = st[2] === 'dpad' ? 0.12 : 0.3;
+    const idle = dev.every(v => Math.abs(v) < idleThreshold) && p.buttons.every(b => !b.pressed);
+    if (!cal.armed) { if (idle) cal.armed = true; return; }
+    if (st[2] === 'a') {
+      const j = dev.findIndex((v, k) => Math.abs(v) > 0.7 && !cal.used.includes(k)); if (j < 0) return;
+      cal.tmp.axes[st[0]] = [j, Math.sign(dev[j])]; cal.used.push(j);
+    } else if (st[2] === 'dpad') {
+      const dir = st[0];
+      const buttonIndex = p.buttons.findIndex(b => b.pressed || b.value > 0.6);
 
-            const context = ambientContext;
+      if (buttonIndex >= 0) {
+        // Some controllers expose the D-pad as ordinary buttons.
+        cal.tmp.dpad.buttons[dir] = [buttonIndex];
+        cal.tmp.dpad.axes[dir] = null;
+      } else {
+        // Other DirectInput controllers expose it as a hat/axis. Record the
+        // exact pressed value and its neutral value for each direction.
+        const stickAxes = new Set(Object.values(cal.tmp.axes).map(a => a[0]));
+        let best = -1, bestDelta = 0;
+        dev.forEach((value, index) => {
+          const delta = Math.abs(value);
+          if (!stickAxes.has(index) && delta > bestDelta && delta > 0.18) {
+            best = index;
+            bestDelta = delta;
+          }
+        });
+        if (best < 0) return;
+        cal.tmp.dpad.buttons[dir] = [];
+        cal.tmp.dpad.axes[dir] = [best, p.axes[best], cal.base[best]];
+      }
+    } else {
+      const j = p.buttons.findIndex(b => b.pressed || b.value > 0.6); if (j < 0) return;
+      cal.tmp.btn[st[0]] = [j];
+    }
+    sfx('success'); rumble(.3, .3, 80); cal.armed = false; cal.i++;
+    if (cal.i >= STEPS.length) {
+      map = cal.tmp; try { localStorage.setItem('zh-gp12-map', JSON.stringify(map)); } catch (e) {}
+      calEnd('Controller mapping saved ✔');
+    } else calShow();
+  }
 
-            if (ambientGain) {
-                ambientGain.gain.setTargetAtTime(
-                    0.0001,
-                    context.currentTime,
-                    0.15
-                );
-            }
+  // ---------- collision ----------
+  const R = 0.32;
+  const OB = [[-6.8, -4.3, -3.8, -2.7], [4.47, -2.73, 5.83, -1.97], [4.75, -5.6, 8.25, -5.4]]; // desk, cabinet, log panel
+  function free(x, z) {
+    if (Math.abs(x) > 8.55 || z > 8.55) return false;
+    if (z < -8.2) {
+      if (!(Z.unlocked && performance.now() > Z.unlockAt + 1400 && Math.abs(x) <= 1.5 && z >= -15.4)) return false;
+    }
+    return !OB.some(o => x > o[0] - R && x < o[2] + R && z > o[1] - R && z < o[3] + R);
+  }
 
-            ambientOscillator = null;
-            ambientGain = null;
-            ambientContext = null;
+  // ---------- interaction ray (visibility-aware) ----------
+  const rc = new THREE.Raycaster(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+  function aim() {
+    const c = cam.getObject3D('camera'); if (!c) return null;
+    c.getWorldPosition(_p); c.getWorldDirection(_d);
+    rc.set(_p, _d); rc.far = Z.kpMode ? 9 : 4.5;
+    const list = Array.from(document.querySelectorAll('.interactive')).map(e => e.object3D);
+    const hits = rc.intersectObjects(list, true);
+    for (const h of hits) {
+      let o = h.object, vis = true;
+      while (o) { if (!o.visible) { vis = false; break; } o = o.parent; }
+      if (!vis) continue;
+      o = h.object;
+      while (o && !(o.el && o.el.classList && o.el.classList.contains('interactive'))) o = o.parent;
+      if (o) return o.el;
+    }
+    return null;
+  }
+  function labelFor(el) {
+    const ds = el.dataset;
+    if (ds.key) return ds.key === 'ENTER' ? 'CONFIRM CODE' : ds.key === 'CLEAR' ? 'CLEAR' : 'PRESS ' + ds.key;
+    if (ds.clue) return 'INSPECT';
+    if (ds.keycard) return 'TAKE ACCESS CARD';
+    if (el.id === 'cabinet-door') return Z.cabinet ? 'CABINET OPEN' : 'OPEN CABINET';
+    if (el.id === 'close-clue') return 'CLOSE';
+    if (el.id === 'vr-start-button') return 'START MISSION';
+    return 'USE';
+  }
 
-            setTimeout(function () {
+  // ---------- clues / checklist ----------
+  const CLUES = {
+    log: ['RESEARCH LOG', 'The access code has four digits.\n\nThe first two digits are the facility sector.\n\nThe last two are the research log number.\n\nThe ACCESS CARD is locked in the security storage cabinet.'],
+    terminal: ['TERMINAL DATA', 'SECURITY RECORD FOUND\n\nThe facility sector number is 09.'],
+    core: ['POWER CORE DATA', 'RESEARCH DATABASE RECOVERED\n\nThe research log number is 07.']
+  };
+  function renderList() {
+    const items = [['terminal', 'Terminal data'], ['core', 'Power core data'], ['log', 'Research log'], ['card', 'Access card'], ['code', 'Door unlocked'], ['exit', 'Escape']];
+    const done = k => k === 'card' ? Z.card : k === 'code' ? Z.unlocked : k === 'exit' ? Z.ended && Z.won : Z.clues.has(k);
+    $('#checklist').innerHTML = '<strong>OBJECTIVES</strong><br>' + items.map(i => '<span class="' + (done(i[0]) ? 'd' : '') + '">' + (done(i[0]) ? '✔ ' : '☐ ') + i[1] + '</span>').join('<br>');
+    $('#clue-counter').setAttribute('value', 'CLUES: ' + Z.clues.size + '/3  |  CARD: ' + (Z.card ? 'YES' : 'NO'));
+  }
+  function showClue(k) {
+    const c = CLUES[k]; if (!c) return;
+    $('#clue-heading').setAttribute('value', c[0]); $('#clue-message').setAttribute('value', c[1]);
+    $('#clue-panel').setAttribute('visible', true); Z.clueOpen = true; Z.clues.add(k);
+    if (cursorEl) cursorEl.setAttribute('visible', false);
+    sfx('key'); rumble(.2, .5, 120); renderList();
+  }
+  function closeClue() {
+    $('#clue-panel').setAttribute('visible', false); Z.clueOpen = false;
+    if (cursorEl) cursorEl.setAttribute('visible', true);
+  }
+  function smartHint() {
+    if (Z.clues.size < 3) return 'HINT: Inspect the terminal, the glowing power core and the research log. Each holds part of the code.';
+    if (!Z.card) return 'HINT: The code is sector + log number (' + CODE + '). The door also needs an access card from the security cabinet on the right wall.';
+    return 'HINT: Go to the keypad on the back wall, enter ' + CODE + ' and confirm. Press Y (or K) for keypad mode; use the D-pad to move between keys.';
+  }
 
-                if (context.state !== 'closed') {
-                    context.close();
-                }
+  // ---------- keypad ----------
+  const LAB = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['CLEAR', '0', 'ENTER']];
+  const KX = [-.46, 0, .46], KY = [.17, -.21, -.59, -.97];
+  function buildKeypad() {
+    const g = $('#keypad-group');
+    mk('a-box', { width: 1.4, height: 2.25, depth: .25, color: '#17253A' }, g);
+    mk('a-text', { value: 'SECURITY ACCESS', position: '0 0.98 0.17', align: 'center', color: '#42DFFF', width: 2 }, g);
+    mk('a-plane', { position: '0 0.62 0.16', width: 1.1, height: .3, color: '#06101B' }, g);
+    display = mk('a-text', { value: '____', position: '0 0.62 0.20', align: 'center', color: '#55F5A1', width: 1.3, scale: '1.2 1.2 1.2' }, g);
+    selBox = mk('a-plane', { width: .47, height: .41, color: '#42DFFF', position: KX[1] + ' ' + KY[3] + ' 0.15', visible: 'false' }, g);
+    LAB.forEach((row, r) => { keyEls[r] = [];
+      row.forEach((k, c) => {
+        const bg = k === 'CLEAR' ? '#8E303A' : k === 'ENTER' ? '#176B50' : '#263F5E';
+        const p = mk('a-plane', { class: 'interactive', 'data-key': k, position: KX[c] + ' ' + KY[r] + ' 0.16', width: .4, height: .34, color: bg }, g);
+        mk('a-text', { value: k === 'CLEAR' ? 'C' : k === 'ENTER' ? 'OK' : k, position: KX[c] + ' ' + KY[r] + ' 0.20', align: 'center', color: '#fff', width: 1, scale: '1.4 1.4 1.4' }, g);
+        p.addEventListener('click', () => pressKey(k)); keyEls[r][c] = p;
+      });
+    });
+  }
+  function moveSel() { selBox.setAttribute('position', KX[Z.sel.c] + ' ' + KY[Z.sel.r] + ' 0.15'); }
+  function showCode() { display.setAttribute('value', Z.code.padEnd(4, '_')); }
+  function flash(msg) {
+    display.setAttribute('value', msg); display.setAttribute('color', '#FF304F');
+    setTimeout(() => { Z.code = ''; display.setAttribute('color', '#55F5A1'); showCode(); }, 1200);
+  }
+  function pressKey(k) {
+    if (!Z.started || Z.paused || Z.unlocked || Z.ended) return;
+    sfx('key'); rumble(.1, .3, 40);
+    if (k === 'CLEAR') Z.code = '';
+    else if (k === 'ENTER') {
+      if (Z.code === CODE && Z.card) return unlock();
+      if (Z.code === CODE) { sfx('error'); rumble(.8, .4, 250); flash('NO CARD'); say('Code accepted, but the door also needs the ACCESS CARD from the security cabinet.', 5000); return; }
+      sfx('error'); rumble(1, .6, 300); flash('ERROR');
+      Z.time = Math.max(0, Z.time - 10); Z.penalties++; say('WRONG CODE — 10 second penalty!', 2500); return;
+    } else if (Z.code.length < 4) Z.code += k;
+    showCode();
+  }
+  function unlock() {
+    Z.unlocked = true; Z.unlockAt = performance.now(); window.zeroHourUnlocked = true;
+    sfx('success'); rumble(.6, 1, 500); exitKeypad();
+    display.setAttribute('value', 'ACCESS OK');
+    const L = $('#exit-label'), S = $('#exit-status'), dl = $('#door-light');
+    L.setAttribute('value', 'EXIT - UNLOCKED'); L.setAttribute('color', '#55F5A1');
+    S.setAttribute('value', 'ACCESS GRANTED'); S.setAttribute('color', '#55F5A1');
+    door.setAttribute('animation__open', { property: 'position', to: '4 2.3 -8.7', dur: 2200, easing: 'easeInOutQuad' });
+    dl.setAttribute('animation__open', { property: 'position', to: '4 2.5 -8.58', dur: 2200, easing: 'easeInOutQuad' });
+    dl.setAttribute('color', '#55F5A1'); dl.setAttribute('material', 'emissive: #55F5A1');
+    say('DOOR UNLOCKED — run for the exit!', 4000); renderList();
+  }
+  function enterKeypad() {
+    cam.object3D.getWorldPosition(_p);
+    if (Math.hypot(_p.x - 2.8, _p.z + 8.35) > 6.5) { say('Move closer to the keypad (back wall, right of the door).', 3000); return; }
+    Z.kpMode = true; selBox.setAttribute('visible', true); moveSel();
+    say('KEYPAD MODE — D-pad / left stick: select · A: press · B: exit. Use CONTROLLER SETUP to calibrate the D-pad if needed.', 4500);
+  }
+  function exitKeypad() { Z.kpMode = false; if (selBox) selBox.setAttribute('visible', false); }
 
-            }, 1000);
+  // ---------- world interactions ----------
+  function setupWorld() {
+    document.querySelectorAll('[data-clue]').forEach(o => o.addEventListener('click', () => { if (Z.started && !Z.paused && !Z.ended) showClue(o.dataset.clue); }));
+    $('#close-clue').addEventListener('click', closeClue);
+    const cd = $('#cabinet-door'), kc = $('#hidden-keycard');
+    cd.addEventListener('click', () => {
+      if (!Z.started || Z.paused || Z.ended) return;
+      if (Z.cabinet) { say('The security cabinet is already open.'); return; }
+      Z.cabinet = true; cd.setAttribute('animation__open', { property: 'rotation', to: '0 -105 0', dur: 900, easing: 'easeOutQuad' });
+      kc.setAttribute('visible', true); say('CABINET OPENED — A SECURITY KEYCARD IS INSIDE!', 3200); sfx('success'); rumble(.4, .6, 200);
+    });
+    // Put the collection handler on the visible card mesh itself.
+    // The camera raycaster selects this child mesh, not the invisible parent entity.
+    const cardMesh = kc.querySelector('a-box');
+    const collectCard = () => {
+      if (!Z.started || Z.paused || Z.ended || !Z.cabinet || Z.card) return;
+      Z.card = true;
+      kc.setAttribute('visible', false);
+      say('SECURITY KEYCARD COLLECTED!', 3200);
+      sfx('success');
+      rumble(.5, .8, 250);
+      renderList();
+    };
+    cardMesh.addEventListener('click', collectCard);
+    kc.addEventListener('click', collectCard);
+  }
 
-        };
+  // ---------- game flow ----------
+  function startMission() {
+    if (Z.started || Z.ended) return;
+    Z.started = true; $('#intro-panel').setAttribute('visible', false);
+    $('#timer-display').setAttribute('visible', true); $('#clue-counter').setAttribute('visible', true);
+    $('#game-controls').style.display = 'flex'; $('#objective-banner').style.display = 'block'; $('#checklist').style.display = 'block';
+    $('#desktop-start-button').hidden = true; $('#cal-open').hidden = true;
+    renderList(); ambOn(); sfx('success'); rumble(.4, .4, 200);
+    say('Mission started. Left stick: move · Right stick: look · A: interact · B: back · Y: keypad · D-pad: select · Start: pause · View: restart', 5500);
+  }
+  function finish(title, msg, won) {
+    if (Z.ended) return; Z.ended = true; Z.won = won; Z.paused = false; exitKeypad(); closeClue();
+    $('#pause-overlay').style.display = 'none';
+    $('#mission-title').setAttribute('value', title); $('#mission-title').setAttribute('color', won ? '#55F5A1' : '#FF4055');
+    $('#mission-message').setAttribute('value', msg); $('#mission-panel').setAttribute('visible', true);
+    ['#objective-banner', '#game-controls', '#prompt'].forEach(s => $(s).style.display = 'none');
+    ambOff(); renderList(); sfx(won ? 'success' : 'error'); rumble(1, 1, 600);
+  }
+  function setPause(v) {
+    if (!Z.started || Z.ended) return;
+    Z.paused = v; $('#pause-button').textContent = v ? '▶ RESUME' : 'Ⅱ PAUSE';
+    $('#pause-overlay').style.display = v ? 'flex' : 'none';
+  }
+  function doHint() { if (!Z.started || Z.ended || Z.paused) return; say(smartHint(), 6500); sfx('key'); }
 
-    </script>
+  // ---------- controller restart confirmation ----------
+  let restartPending = false;
+  let restartWasPaused = false;
 
+  function openRestartConfirm() {
+    if (!Z.started || Z.ended || restartPending) return;
+    restartWasPaused = Z.paused;
+    if (!Z.paused) setPause(true);
+    restartPending = true;
+    $('#restart-confirm').style.display = 'flex';
+  }
 
+  function closeRestartConfirm() {
+    if (!restartPending) return;
+    restartPending = false;
+    $('#restart-confirm').style.display = 'none';
+    if (!restartWasPaused) setPause(false);
+  }
 
+  function confirmRestart() {
+    location.reload();
+  }
+
+  // ---------- look & move ----------
+  let snapped = false, navT = 0;
+  function yawOf() { cam.object3D.getWorldQuaternion(_q); return _e.setFromQuaternion(_q, 'YXZ').y; }
+  function look(I, dt) {
+    if (scene.is('vr-mode')) { // snap-turn inside a headset
+      if (Math.abs(I.lx) > .7) { if (!snapped) { rig.object3D.rotation.y -= Math.sign(I.lx) * Math.PI / 6; snapped = true; } } else snapped = false;
+      return;
+    }
+    const lc = cam.components['look-controls']; if (!lc || !lc.yawObject) return;
+    lc.yawObject.rotation.y -= I.lx * 2.6 * dt;
+    lc.pitchObject.rotation.x = clamp(lc.pitchObject.rotation.x - I.ly * 2 * dt, -1.35, 1.35);
+  }
+  function move(I, dt) {
+    let mx = I.mx + (K.d ? 1 : 0) - (K.a ? 1 : 0),
+        my = I.my + (K.s ? 1 : 0) - (K.w ? 1 : 0)
+          - (K.pageup ? 1 : 0) + (K.pagedown ? 1 : 0);
+    const m = Math.hypot(mx, my); if (m < .01) return; if (m > 1) { mx /= m; my /= m; }
+    const sp = 2.5 * (I.sprint ? 1.7 : 1) * dt, y = yawOf();
+    const dx = (mx * Math.cos(y) + my * Math.sin(y)) * sp, dz = (-mx * Math.sin(y) + my * Math.cos(y)) * sp;
+    cam.object3D.getWorldPosition(_p);
+    let x = _p.x, z = _p.z;
+    if (free(x + dx, z)) { rig.object3D.position.x += dx; x += dx; }
+    if (free(x, z + dz)) rig.object3D.position.z += dz;
+  }
+  function faceKeypad(dt) {
+    const lc = cam.components['look-controls']; if (!lc || !lc.yawObject || scene.is('vr-mode')) return;
+    cam.object3D.getWorldPosition(_p);
+    const dx = 2.8 - _p.x, dz = -8.35 - _p.z, ty = Math.atan2(-dx, -dz), tp = Math.atan2(2 - _p.y, Math.hypot(dx, dz));
+    let dy = ty - lc.yawObject.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const k = 1 - Math.exp(-7 * dt);
+    lc.yawObject.rotation.y += dy * k; lc.pitchObject.rotation.x += (tp - lc.pitchObject.rotation.x) * k;
+  }
+  function navKeypad(I, dt) {
+    navT -= dt;
+    const dx = (I.dp.r ? 1 : 0) - (I.dp.l ? 1 : 0) || (Math.abs(I.mx) > .6 ? Math.sign(I.mx) : 0);
+    const dy = (I.dp.d ? 1 : 0) - (I.dp.u ? 1 : 0) || (Math.abs(I.my) > .6 ? Math.sign(I.my) : 0);
+    if (!dx && !dy) { navT = 0; return; }
+    if (navT > 0) return; navT = .22;
+    Z.sel.c = (Z.sel.c + dx + 3) % 3; Z.sel.r = clamp(Z.sel.r + dy, 0, 3); moveSel(); sfx('nav'); rumble(0, .2, 25);
+  }
+
+  // ---------- HUD for gamepad status / debug ----------
+  let hudT = 0, dbgOn = false, lastId = null;
+  function updateHud(p, dt) {
+    hudT -= dt; if (hudT > 0) return; hudT = .25;
+    const h = $('#pad-hud');
+    if (p) { h.className = 'hud on'; h.textContent = '🎮 ' + p.id.replace(/\(.*?\)/g, '').trim().slice(0, 34) + (p.mapping === 'standard' ? ' · XInput' : ' · DInput'); }
+    else { h.className = 'hud off'; h.textContent = '🎮 Press any button on the controller'; }
+    if (p && p.id !== lastId) { lastId = p.id; say('Controller connected: ' + p.id.slice(0, 50) + '. If controls feel wrong, open CONTROLLER SETUP.', 5000); }
+    if (!p) lastId = null;
+    if (dbgOn) {
+      $('#debug').textContent = p ? 'id: ' + p.id + '\nmapping: ' + (p.mapping || 'none') + '\naxes: ' + Array.from(p.axes).map(v => v.toFixed(2)).join(' ') +
+        '\nbuttons: ' + Array.from(p.buttons).map((b, i) => b.pressed ? i : '').filter(x => x !== '').join(',') + '\nmap: ' + JSON.stringify(map) : 'no controller';
+    }
+  }
+
+  // ---------- main tick ----------
+  const TICK = function (t, dt) {
+    const p = getPad(), I = readInput(p);
+    updateHud(p, dt);
+    if (cal) { if (I.e.back && K.escape) calEnd(); if (p) calTick(p); return; }
+    if (I.e.debug) { dbgOn = !dbgOn; $('#debug').style.display = dbgOn ? 'block' : 'none'; }
+
+    if (!Z.started) { look(I, dt); if (I.e.interact || I.e.pause) startMission(); return; }
+    if (Z.ended) { if (I.e.interact || I.e.pause || I.e.restart) location.reload(); return; }
+
+    // View/Back opens a restart confirmation. A confirms; B or Start cancels.
+    if (I.e.restart && !restartPending) { openRestartConfirm(); return; }
+    if (restartPending) {
+      if (I.e.interact) { confirmRestart(); return; }
+      if (I.e.back || I.e.pause) { closeRestartConfirm(); return; }
+      return;
+    }
+
+    if (I.e.pause) setPause(!Z.paused);
+    if (Z.paused) return;
+
+    // timer
+    Z.time -= dt;
+    if (Math.ceil(Z.time) !== Z.shownSec) {
+      Z.shownSec = Math.ceil(Z.time); const td = $('#timer-display');
+      td.setAttribute('value', 'TIME: ' + fmt(Math.max(0, Z.shownSec)));
+      if (Z.shownSec <= 60) { td.setAttribute('color', '#FF304F'); if (Z.shownSec % 10 === 0) rumble(.3, .1, 80); }
+    }
+    if (Z.time <= 0) return finish('TIME EXPIRED', 'The facility lockdown has expired.', false);
+
+    // actions
+    if (I.e.back) { if (Z.clueOpen) closeClue(); else if (Z.kpMode) exitKeypad(); }
+    if (I.e.hint) doHint();
+    if (I.e.keypad) { if (Z.kpMode) exitKeypad(); else if (!Z.unlocked) enterKeypad(); }
+
+    // aim
+    const tgt = aim(); Z.target = tgt;
+    const pr = $('#prompt');
+    if (Z.kpMode) { const sk = LAB[Z.sel.r][Z.sel.c]; pr.textContent = 'Ⓐ ' + (sk === 'ENTER' ? 'CONFIRM CODE' : sk === 'CLEAR' ? 'CLEAR' : 'PRESS ' + sk); pr.style.display = 'block'; }
+    else if (tgt) { pr.textContent = 'Ⓐ ' + labelFor(tgt); pr.style.display = 'block'; } else pr.style.display = 'none';
+
+    if (I.e.interact) {
+      if (Z.clueOpen) closeClue();
+      else if (Z.kpMode) keyEls[Z.sel.r][Z.sel.c].emit('click', {}, true);
+      else if (tgt) { tgt.emit('click', {}, true); rumble(.1, .25, 40); }
+    }
+
+    // locomotion
+    if (Z.kpMode) { faceKeypad(dt); navKeypad(I, dt); }
+    else { look(I, dt); if (!Z.clueOpen) move(I, dt); }
+
+    // escape detection
+    if (Z.unlocked) {
+      cam.object3D.getWorldPosition(_p);
+      if (_p.z < -11.5 && Math.abs(_p.x) < 1.6) {
+        const left = Math.ceil(Z.time), rank = left >= 150 ? 'S' : left >= 90 ? 'A' : left >= 45 ? 'B' : 'C';
+        finish('MISSION COMPLETE', 'You escaped the research facility!\nTime left ' + fmt(left) + '   ·   Rank ' + rank + (Z.penalties ? '   ·   Wrong codes: ' + Z.penalties : ''), true);
+      }
+    }
+  };
+
+  // ---------- boot ----------
+  document.addEventListener('DOMContentLoaded', function () {
+    scene = $('a-scene'); rig = $('#rig'); cam = $('#player-camera'); door = $('#exit-door');
+    cursorEl = cam.querySelector('a-cursor');
+    buildKeypad(); setupWorld();
+
+    $('#desktop-start-button').addEventListener('click', startMission);
+    $('#vr-start-button').addEventListener('click', () => { if (!Z.paused) startMission(); });
+    $('#pause-button').addEventListener('click', () => setPause(!Z.paused));
+    $('#hint-button').addEventListener('click', doHint);
+    $('#cal-open').addEventListener('click', calStart);
+    $('#cal-button').addEventListener('click', () => { if (!Z.paused) calStart(); });
+    $('#sound-button').addEventListener('click', function () {
+      Z.sound = !Z.sound; this.textContent = Z.sound ? '♫ SOUND ON' : '♫ SOUND OFF';
+      if (Z.sound) { if (Z.started && !Z.ended) ambOn(); } else ambOff();
+    });
+    $('#restart-button').addEventListener('click', openRestartConfirm);
+    $('#confirm-restart').addEventListener('click', confirmRestart);
+    $('#cancel-restart').addEventListener('click', closeRestartConfirm);
+
+    window.addEventListener('gamepadconnected', e => { say('🎮 ' + e.gamepad.id.slice(0, 50) + ' connected', 4000); });
+    window.addEventListener('gamepaddisconnected', () => { say('Controller disconnected — reconnect it to keep playing.', 4000); if (Z.started && !Z.ended) setPause(true); });
+
+    window.addEventListener('keydown', function (e) {
+      const k = e.key.toLowerCase();
+      // Page Up / Page Down are movement keys; stop the browser from handling them.
+      if (k === 'pageup' || k === 'pagedown') e.preventDefault();
+      if (e.repeat) { K[k] = true; return; } K[k] = true;
+      if (cal) { if (k === 'escape') calEnd('Setup cancelled'); if (k === 'd') { map = JSON.parse(JSON.stringify(DEF)); try { localStorage.removeItem('zh-gp12-map'); } catch (x) {} calEnd('Default mapping restored'); } return; }
+      if (k === 'e' || k === 'enter') KE.interact = true;
+      if (k === 'escape') KE.back = true;
+      if (k === 'h') KE.hint = true;
+      if (k === 'k') KE.keypad = true;
+      if (k === 'p') KE.pause = true;
+      if (k === 'r') KE.restart = true;
+      if (k === 'g') KE.debug = true;
+    });
+    window.addEventListener('keyup', e => { K[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', () => { for (const k in K) K[k] = false; });
+
+    // headset controller triggers click whatever the laser points at
+    ['#left-controller', '#right-controller'].forEach(function (s) {
+      const c = $(s);
+      c.addEventListener('triggerdown', function () {
+        const r = c.components.raycaster, hits = r && r.intersectedEls;
+        if (hits && hits.length) hits[0].emit('click', {}, true);
+      });
+    });
+  });
+
+  window.ZH = { tick: TICK, state: Z };
+})();
+</script>
 </body>
-
 </html>
